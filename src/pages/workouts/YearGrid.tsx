@@ -405,6 +405,14 @@ export default function YearGrid({
                       ...(slot === 0 && groupEdge),
                       color: "text.secondary",
                       fontWeight: 400,
+                      /* Which set of the day this column is: a label
+                         read once on the way in, not a figure to
+                         compare. Set small and tight so the band of
+                         numbering costs the grid as little height as
+                         it does attention. */
+                      fontSize: "0.625rem",
+                      lineHeight: 1.2,
+                      py: 0,
                     }}
                   >
                     {slot + 1}
