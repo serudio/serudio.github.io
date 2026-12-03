@@ -51,17 +51,11 @@ interface Pos {
 
 
 
-/*
- * A grid of this width earns its compactness back twice: less of it
- * runs off the side of the screen, and more of the year fits above the
- * fold. The figures keep their size — they are what is being read —
- * and the padding around them goes instead.
- */
 const cell = {
   border: "1px solid",
   borderColor: "divider",
   px: 0.5,
-  py: 0,
+  py: 0.25,
   textAlign: "center",
   fontSize: "0.75rem",
   whiteSpace: "nowrap",
@@ -452,11 +446,6 @@ export default function YearGrid({
                   textTransform: "capitalize",
                   cursor: "pointer",
                   userSelect: "none",
-                  /* The month's name is a place marker in the column
-                     of days, so it need not be as large as the
-                     training beside it — and the narrower it is, the
-                     less the whole first column costs. */
-                  fontSize: "0.6875rem",
                 }}
                 onClick={() => onToggleMonth(year, month.month)}
                 title={t(month.open ? "workouts.collapse" : "workouts.expand")}
@@ -552,7 +541,7 @@ export default function YearGrid({
                             sx={{
                               ...cell,
                               ...(slot === 0 && groupEdge),
-                              minWidth: 30,
+                              minWidth: 34,
                               cursor: "cell",
                               /* A cell with a set in it is tinted, so
                                  the days that were trained stand out
@@ -634,7 +623,7 @@ export default function YearGrid({
                                    * and shoved every column to the
                                    * right of it sideways, so the grid
                                    * jumped under the pointer on every
-                                   * click. 28px less the 8px of
+                                   * click. 32px less the 8px of
                                    * negative margin is exactly the
                                    * cell's content box, so the field
                                    * borrows the cell's own padding to
@@ -645,7 +634,7 @@ export default function YearGrid({
                                    * it is itself widening.
                                    */
                                   display: "block",
-                                  width: 28,
+                                  width: 32,
                                   minWidth: 0,
                                   mx: "-4px",
                                   border: 0,
@@ -724,11 +713,7 @@ export default function YearGrid({
                             in, so it says so rather than looking like
                             arithmetic that does not work. */}
                         {(row.hidden[exercise.id] ?? 0) > 0 && (
-                          /* Sky, not the stock amber: nothing is wrong
-                             with a day that ran past four sets, and the
-                             mark belongs to this palette rather than to
-                             MUI's warning colour. */
-                          <Box component="span" sx={{ color: "info.main" }}>
+                          <Box component="span" sx={{ color: "warning.main" }}>
                             {"\u00b7\u00b7"}
                           </Box>
                         )}
