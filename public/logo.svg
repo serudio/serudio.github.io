@@ -5,7 +5,7 @@
   <defs>
     <!-- Витончений преміальний градієнт (Titanium to Electric Indigo) -->
     <linearGradient id="proBrandGrad" x1="15%" y1="15%" x2="85%" y2="85%">
-      <stop offset="0%" stop-color="#38bdf8" />    <!-- Sky Blue -->
+      <stop offset="0%" stop-color="#0ea5e9" />    <!-- Sky Blue -->
       <stop offset="45%" stop-color="#6366f1" />   <!-- Indigo -->
       <stop offset="100%" stop-color="#a855f7" />  <!-- Purple -->
     </linearGradient>

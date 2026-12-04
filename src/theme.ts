@@ -16,13 +16,13 @@ declare module '@mui/material/styles' {
 /** The two palettes a visitor can actually end up looking at. */
 export type ThemeMode = 'light' | 'dark'
 
-const BRAND_GRADIENT = 'linear-gradient(135deg, #38bdf8 0%, #6366f1 45%, #a855f7 100%)'
+const BRAND_GRADIENT = 'linear-gradient(135deg, #0ea5e9 0%, #6366f1 45%, #a855f7 100%)'
 
 const PALETTES = {
   dark: {
     primary: { main: '#6366f1' },
     secondary: { main: '#a855f7' },
-    info: { main: '#38bdf8' },
+    info: { main: '#0ea5e9' },
     background: { default: '#05070b', paper: '#0d1119' },
     text: { primary: '#f8fafc', secondary: '#94a3b8' },
     divider: '#243247',
