@@ -122,8 +122,14 @@ export default function GoalRow({
             minWidth: 0,
             cursor: 'text',
             py: 0.25,
-            textDecoration: finished ? 'line-through' : 'none',
-            color: finished ? 'text.disabled' : 'text.primary',
+            /*
+             * Done is said in colour, not with a line through the
+             * words. A strikethrough is the one decoration that makes
+             * text harder to read, and this list is as much a record of
+             * what was finished as a queue of what is left, so a
+             * finished goal has to stay as readable as the rest.
+             */
+            color: finished ? 'success.main' : 'text.primary',
           }}
         >
           {goal.title}
@@ -146,7 +152,16 @@ export default function GoalRow({
       )}
 
       {total > 0 && (
-        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, px: 0.5 }}>
+        <Typography
+          variant="caption"
+          sx={{
+            flexShrink: 0,
+            px: 0.5,
+            // The same green the moment every step underneath is in,
+            // so a parent reads as complete before you unfold it.
+            color: done === total ? 'success.main' : 'text.secondary',
+          }}
+        >
           {t('goals.progress', { done, total })}
         </Typography>
       )}
