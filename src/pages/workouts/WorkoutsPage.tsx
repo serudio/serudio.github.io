@@ -625,6 +625,16 @@ export default function WorkoutsPage() {
                     variant={picked ? 'filled' : 'outlined'}
                     color={picked ? 'secondary' : 'default'}
                     onClick={() => setPickedExercise(exercise.id)}
+                    /* Bigger and bolder than anything else in the row.
+                       This is the one control here you have to read
+                       before you press anything, so it gets the weight
+                       and the filter row below gives some back. */
+                    sx={{
+                      height: 30,
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      '& .MuiChip-label': { px: 1.25 },
+                    }}
                   />
                 )
               })}
@@ -709,7 +719,17 @@ export default function WorkoutsPage() {
                         : view.hidden.filter((id) => id !== exercise.id),
                     })
                   }
-                  sx={{ textTransform: 'lowercase', letterSpacing: '1.1px' }}
+                  /* Deliberately the smallest type on the page. The
+                     filter is set once and then ignored, so it reads
+                     as a strip of labels rather than competing with
+                     the row above it. */
+                  sx={{
+                    height: 20,
+                    fontSize: '0.6875rem',
+                    textTransform: 'lowercase',
+                    letterSpacing: '1.1px',
+                    '& .MuiChip-label': { px: 1 },
+                  }}
                 />
               )
             })}
