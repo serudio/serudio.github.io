@@ -593,19 +593,42 @@ export default function WorkoutsPage() {
             flexWrap="wrap"
             sx={{ gap: 1, alignItems: 'center', mb: 3 }}
           >
-            <TextField
-              select
-              size="small"
-              value={pickedExercise}
-              onChange={(event) => setPickedExercise(event.target.value)}
-              sx={{ minWidth: 150 }}
+            {/* Where the sets are about to land. Chips rather than a
+                menu: picking the exercise is the first move on this
+                row, and a dropdown hides every option but one behind a
+                press.
+
+                There is a second row of exercise chips below this one,
+                and the two do completely different things — that one
+                decides what the grid shows, this one decides what gets
+                written. So they are deliberately not the same object:
+                this row is purple and only ever has one chip filled,
+                the filter row is indigo and normally has them all
+                filled at once. */}
+            <Stack
+              direction="row"
+              useFlexGap
+              flexWrap="wrap"
+              role="radiogroup"
+              aria-label={t('workouts.pickExercise')}
+              sx={{ gap: 0.5 }}
             >
-              {exercises.map((exercise) => (
-                <MenuItem key={exercise.id} value={exercise.id}>
-                  {exercise.name}
-                </MenuItem>
-              ))}
-            </TextField>
+              {exercises.map((exercise) => {
+                const picked = exercise.id === pickedExercise
+                return (
+                  <Chip
+                    key={exercise.id}
+                    size="small"
+                    role="radio"
+                    aria-checked={picked}
+                    label={exercise.name}
+                    variant={picked ? 'filled' : 'outlined'}
+                    color={picked ? 'secondary' : 'default'}
+                    onClick={() => setPickedExercise(exercise.id)}
+                  />
+                )
+              })}
+            </Stack>
             <TextField
               size="small"
               type="number"
@@ -667,6 +690,7 @@ export default function WorkoutsPage() {
             direction="row"
             useFlexGap
             flexWrap="wrap"
+            aria-label={t('workouts.shownExercises')}
             sx={{ gap: 1, alignItems: 'center', mb: 2 }}
           >
             {exercises.map((exercise) => {

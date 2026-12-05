@@ -312,6 +312,8 @@
     "seoDescription": "A training log: sets and reps, totalled by day, month and year.",
     "myWorkouts": "My workouts",
     "manage": "Exercises",
+    "pickExercise": "Which exercise to add to",
+    "shownExercises": "Exercises shown in the grid",
     "reps": "Reps",
     "sets": "Sets",
     "add": "Add",
