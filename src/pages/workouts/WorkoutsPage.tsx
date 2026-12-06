@@ -30,6 +30,7 @@ import DownloadIcon from '@mui/icons-material/Download'
 import FilterAltIcon from '@mui/icons-material/FilterAlt'
 import FilterAltOffIcon from '@mui/icons-material/FilterAltOff'
 import TuneIcon from '@mui/icons-material/Tune'
+import { exerciseIcon } from './exerciseIcon'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
 import { useDeclarePageChrome } from '../../components/pageChrome'
@@ -660,14 +661,29 @@ export default function WorkoutsPage() {
               {exercises.map((exercise) => {
                 const picked = exercise.id === pickedExercise
                 const trained = doneToday.has(exercise.id)
+                const Glyph = exerciseIcon(exercise.name)
                 return (
                   <Chip
                     key={exercise.id}
                     size="small"
                     role="radio"
                     aria-checked={picked}
-                    label={exercise.name}
-                    icon={trained ? <CheckIcon /> : undefined}
+                    /* The whole label is built here rather than left to
+                       the chip's own icon slot, which holds one thing:
+                       the mark for the exercise goes before the name
+                       and the tick for "already done today" after it,
+                       so neither has to give up its place to the
+                       other. Both inherit the chip's colour. */
+                    label={
+                      <Box
+                        component="span"
+                        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+                      >
+                        <Glyph sx={{ fontSize: '1.0625rem' }} />
+                        {exercise.name}
+                        {trained && <CheckIcon sx={{ fontSize: '0.9375rem' }} />}
+                      </Box>
+                    }
                     variant={picked ? 'filled' : 'outlined'}
                     color={picked ? 'secondary' : 'default'}
                     onClick={() => setPickedExercise(exercise.id)}
@@ -687,12 +703,6 @@ export default function WorkoutsPage() {
                       fontSize: '0.875rem',
                       fontWeight: 600,
                       '& .MuiChip-label': { px: 1.25 },
-                      '& .MuiChip-icon': {
-                        fontSize: '1rem',
-                        ml: 0.75,
-                        mr: -0.25,
-                        color: picked ? 'inherit' : 'success.main',
-                      },
                       ...(trained &&
                         !picked && {
                           color: 'success.main',
