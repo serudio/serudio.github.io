@@ -23,6 +23,7 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
+import CheckIcon from '@mui/icons-material/Check'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DownloadIcon from '@mui/icons-material/Download'
@@ -459,6 +460,19 @@ export default function WorkoutsPage() {
       .map(([value]) => value)
   }, [byYear, currentYear, pickedExercise])
 
+  /**
+   * What has already been trained today. Marked on the chips because
+   * it is the question you arrive on this page asking, and the answer
+   * is otherwise several columns apart on today's row of the grid.
+   */
+  const doneToday = useMemo(() => {
+    const ids = new Set<string>()
+    for (const set of byYear[currentYear] ?? []) {
+      if (set.doneOn === today) ids.add(set.exerciseId)
+    }
+    return ids
+  }, [byYear, currentYear, today])
+
   const setsOfExercise = (exercise: Exercise) =>
     Object.values(byYear).flat().filter((row) => row.exerciseId === exercise.id).length
 
@@ -587,34 +601,32 @@ export default function WorkoutsPage() {
             </Button>
           </Stack>
         ) : (
-          <Stack
-            direction="row"
-            useFlexGap
-            flexWrap="wrap"
-            sx={{ gap: 1, alignItems: 'center', mb: 3 }}
-          >
+          <Box sx={{ mb: 3 }}>
             {/* Where the sets are about to land. Chips rather than a
-                menu: picking the exercise is the first move on this
-                row, and a dropdown hides every option but one behind a
-                press.
+                menu: picking the exercise is the first move here, and
+                a dropdown hides every option but one behind a press.
+                On its own line above the numbers, because it is read
+                first and answers something on its own — a tick says
+                that exercise has already been trained today.
 
-                There is a second row of exercise chips below this one,
-                and the two do completely different things — that one
-                decides what the grid shows, this one decides what gets
-                written. So they are deliberately not the same object:
-                this row is purple and only ever has one chip filled,
-                the filter row is indigo and normally has them all
-                filled at once. */}
+                There is a second row of exercise chips below the grid
+                controls, and the two do completely different things —
+                that one decides what the grid shows, this one decides
+                what gets written. So they are deliberately not the
+                same object: this row is large, purple, and only ever
+                has one chip filled; the filter row is small, indigo,
+                and normally has them all filled at once. */}
             <Stack
               direction="row"
               useFlexGap
               flexWrap="wrap"
               role="radiogroup"
               aria-label={t('workouts.pickExercise')}
-              sx={{ gap: 0.5 }}
+              sx={{ gap: 0.75, mb: 1.5 }}
             >
               {exercises.map((exercise) => {
                 const picked = exercise.id === pickedExercise
+                const trained = doneToday.has(exercise.id)
                 return (
                   <Chip
                     key={exercise.id}
@@ -622,77 +634,103 @@ export default function WorkoutsPage() {
                     role="radio"
                     aria-checked={picked}
                     label={exercise.name}
+                    icon={trained ? <CheckIcon /> : undefined}
                     variant={picked ? 'filled' : 'outlined'}
                     color={picked ? 'secondary' : 'default'}
                     onClick={() => setPickedExercise(exercise.id)}
-                    /* Bigger and bolder than anything else in the row.
-                       This is the one control here you have to read
-                       before you press anything, so it gets the weight
-                       and the filter row below gives some back. */
+                    /* Bigger and bolder than anything else in the
+                       form. This is the one control you have to read
+                       before pressing anything, so it gets the weight
+                       and the filter row gives some back.
+
+                       Green for trained today, which is the same thing
+                       green says everywhere else on the site. A chip
+                       that is both trained and picked keeps the purple
+                       fill and carries the tick in white: being about
+                       to be written to is the more urgent of the two
+                       facts, and the tick still says the other. */
                     sx={{
                       height: 30,
                       fontSize: '0.875rem',
                       fontWeight: 600,
                       '& .MuiChip-label': { px: 1.25 },
+                      '& .MuiChip-icon': {
+                        fontSize: '1rem',
+                        ml: 0.75,
+                        mr: -0.25,
+                        color: picked ? 'inherit' : 'success.main',
+                      },
+                      ...(trained &&
+                        !picked && {
+                          color: 'success.main',
+                          borderColor: 'success.main',
+                        }),
                     }}
                   />
                 )
               })}
             </Stack>
-            <TextField
-              size="small"
-              type="number"
-              value={reps}
-              label={t('workouts.reps')}
-              sx={{ width: 92, '& input': noSpinners }}
-              onChange={(event) => setReps(event.target.value)}
-              onKeyDown={(event) => event.key === 'Enter' && void handleQuickAdd()}
-            />
-            {/* The usual counts, beside the field rather than instead of
-                it: 12 and 17 happen, and typing them must stay as easy
-                as it was. */}
-            <Stack direction="row" sx={{ gap: 0.5 }}>
-              {/* This exercise's own counts first, then the round ones:
-                  the two that change with the exercise are worth the
-                  nearer reach, and they are the same chip to press. */}
-              {[...favouriteReps, ...REP_PRESETS].map((value) => (
-                <Chip
-                  key={value}
-                  size="small"
-                  label={value}
-                  variant={reps === String(value) ? 'filled' : 'outlined'}
-                  color={reps === String(value) ? 'primary' : 'default'}
-                  onClick={() => setReps(String(value))}
-                />
-              ))}
-            </Stack>
-
-            <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
-              {t('workouts.sets')}
-            </Typography>
-            {/* Nobody does seven sets off the bar, so this is a choice
-                of four rather than a number to type. */}
-            <Stack direction="row" sx={{ gap: 0.5 }}>
-              {SET_COUNTS.map((value) => (
-                <Chip
-                  key={value}
-                  size="small"
-                  label={value}
-                  variant={count === String(value) ? 'filled' : 'outlined'}
-                  color={count === String(value) ? 'primary' : 'default'}
-                  onClick={() => setCount(String(value))}
-                />
-              ))}
-            </Stack>
-            <Button
-              size="small"
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => void handleQuickAdd()}
+            <Stack
+              direction="row"
+              useFlexGap
+              flexWrap="wrap"
+              sx={{ gap: 1, alignItems: 'center' }}
             >
-              {t('workouts.add')}
-            </Button>
-          </Stack>
+              <TextField
+                size="small"
+                type="number"
+                value={reps}
+                label={t('workouts.reps')}
+                sx={{ width: 92, '& input': noSpinners }}
+                onChange={(event) => setReps(event.target.value)}
+                onKeyDown={(event) => event.key === 'Enter' && void handleQuickAdd()}
+              />
+              {/* The usual counts, beside the field rather than instead of
+                  it: 12 and 17 happen, and typing them must stay as easy
+                  as it was. */}
+              <Stack direction="row" sx={{ gap: 0.5 }}>
+                {/* This exercise's own counts first, then the round ones:
+                    the two that change with the exercise are worth the
+                    nearer reach, and they are the same chip to press. */}
+                {[...favouriteReps, ...REP_PRESETS].map((value) => (
+                  <Chip
+                    key={value}
+                    size="small"
+                    label={value}
+                    variant={reps === String(value) ? 'filled' : 'outlined'}
+                    color={reps === String(value) ? 'primary' : 'default'}
+                    onClick={() => setReps(String(value))}
+                  />
+                ))}
+              </Stack>
+
+              <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
+                {t('workouts.sets')}
+              </Typography>
+              {/* Nobody does seven sets off the bar, so this is a choice
+                  of four rather than a number to type. */}
+              <Stack direction="row" sx={{ gap: 0.5 }}>
+                {SET_COUNTS.map((value) => (
+                  <Chip
+                    key={value}
+                    size="small"
+                    label={value}
+                    variant={count === String(value) ? 'filled' : 'outlined'}
+                    color={count === String(value) ? 'primary' : 'default'}
+                    onClick={() => setCount(String(value))}
+                  />
+                ))}
+              </Stack>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => void handleQuickAdd()}
+              >
+                {t('workouts.add')}
+              </Button>
+            </Stack>
+          </Box>
         )}
 
         {exercises.length > 0 && (
