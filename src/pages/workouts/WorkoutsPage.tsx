@@ -74,8 +74,8 @@ const yearOf = (date: string) => Number(date.slice(0, 4))
 
 const VIEW_KEY = 'serudio_workouts_view'
 
-/** The counts a set almost always comes in, offered rather than typed. */
-const REP_PRESETS = [10, 15, 20, 30]
+/** How many of an exercise's own usual counts to offer as chips. */
+const REP_CHIPS = 6
 const SET_COUNTS = [1, 2, 3, 4]
 
 interface View {
@@ -447,28 +447,29 @@ export default function WorkoutsPage() {
   }
 
   /**
-   * The two counts this exercise is most often done in this year that
-   * the presets do not already offer.
+   * The counts this exercise is most often done in this year.
    *
-   * The presets are the round numbers most days are made of. What they
-   * miss is the count a particular exercise happens to come in — 21
-   * pull ups, 2 muscle ups — which is otherwise typed by hand every
-   * time. Counted one set at a time over this year alone: what was
-   * typed often in 2021 is not what the hands reach for now, and
-   * opening an old year to look at it must not change the chips.
+   * There used to be a fixed row of round numbers beside these — 10,
+   * 15, 20, 30 — on the assumption that most days are made of them.
+   * They are gone: a count is worth a chip because it is one the hands
+   * actually reach for, not because it is round, and whichever round
+   * numbers are true of an exercise come back here on their own.
+   *
+   * Counted one set at a time over this year alone: what was typed
+   * often in 2021 is not what the hands reach for now, and opening an
+   * old year to look at it must not change the chips.
    */
   const favouriteReps = useMemo(() => {
     const counted = new Map<number, number>()
     for (const set of byYear[currentYear] ?? []) {
       if (set.exerciseId !== pickedExercise) continue
-      if (REP_PRESETS.includes(set.reps)) continue
       counted.set(set.reps, (counted.get(set.reps) ?? 0) + 1)
     }
     return [...counted.entries()]
-      // Most used first, the larger count ahead on a tie, so the pair
+      // Most used first, the larger count ahead on a tie, so the row
       // is the same whichever order the sets came back in.
       .sort((a, b) => b[1] - a[1] || b[0] - a[0])
-      .slice(0, 2)
+      .slice(0, REP_CHIPS)
       .map(([value]) => value)
   }, [byYear, currentYear, pickedExercise])
 
@@ -717,14 +718,11 @@ export default function WorkoutsPage() {
                 onChange={(event) => setReps(event.target.value)}
                 onKeyDown={(event) => event.key === 'Enter' && void handleQuickAdd()}
               />
-              {/* The usual counts, beside the field rather than instead of
-                  it: 12 and 17 happen, and typing them must stay as easy
-                  as it was. */}
-              <Stack direction="row" sx={{ gap: 0.5 }}>
-                {/* This exercise's own counts first, then the round ones:
-                    the two that change with the exercise are worth the
-                    nearer reach, and they are the same chip to press. */}
-                {[...favouriteReps, ...REP_PRESETS].map((value) => (
+              {/* This exercise's own usual counts, beside the field
+                  rather than instead of it: an unusual day happens,
+                  and typing one must stay as easy as it was. */}
+              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ gap: 0.5 }}>
+                {favouriteReps.map((value) => (
                   <Chip
                     key={value}
                     size="small"
