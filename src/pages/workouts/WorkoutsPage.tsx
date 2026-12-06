@@ -27,6 +27,8 @@ import CheckIcon from '@mui/icons-material/Check'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import DownloadIcon from '@mui/icons-material/Download'
+import FilterAltIcon from '@mui/icons-material/FilterAlt'
+import FilterAltOffIcon from '@mui/icons-material/FilterAltOff'
 import TuneIcon from '@mui/icons-material/Tune'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
@@ -94,6 +96,14 @@ interface View {
    */
   hidePastMonths: boolean
   /**
+   * The whole strip of filters under the form is put away.
+   *
+   * Once the columns and the month rules are set they tend to stay
+   * set for months, and the strip is then a band of controls above
+   * the only thing on this page anyone came to read.
+   */
+  filtersHidden: boolean
+  /**
    * Months the reader has folded or unfolded by hand, "2026-10" -> open.
    *
    * Only the exceptions are kept. Everything else follows the rule
@@ -109,6 +119,7 @@ const DEFAULTS: View = {
   weekOnly: false,
   fourColumns: false,
   hidePastMonths: true,
+  filtersHidden: false,
   months: {},
 }
 
@@ -126,6 +137,7 @@ function readView(): View {
       // Compared against false, not true: this one defaults to on,
       // so a view stored before it existed must come back on.
       hidePastMonths: parsed.hidePastMonths !== false,
+      filtersHidden: parsed.filtersHidden === true,
       hidden: Array.isArray(parsed.hidden)
         ? parsed.hidden.filter((id) => typeof id === 'string')
         : [],
@@ -574,6 +586,26 @@ export default function WorkoutsPage() {
               </IconButton>
             </span>
           </Tooltip>
+          {exercises.length > 0 && (
+            <Tooltip
+              title={t(view.filtersHidden ? 'workouts.showFilters' : 'workouts.hideFilters')}
+            >
+              <IconButton
+                size="small"
+                aria-pressed={!view.filtersHidden}
+                aria-label={t(
+                  view.filtersHidden ? 'workouts.showFilters' : 'workouts.hideFilters',
+                )}
+                onClick={() => updateView({ filtersHidden: !view.filtersHidden })}
+              >
+                {view.filtersHidden ? (
+                  <FilterAltOffIcon fontSize="small" />
+                ) : (
+                  <FilterAltIcon fontSize="small" />
+                )}
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip title={t('workouts.manage')}>
             <IconButton size="small" onClick={() => setManaging(true)} aria-label={t('workouts.manage')}>
               <TuneIcon fontSize="small" />
@@ -733,7 +765,7 @@ export default function WorkoutsPage() {
           </Box>
         )}
 
-        {exercises.length > 0 && (
+        {exercises.length > 0 && !view.filtersHidden && (
           <Stack
             direction="row"
             useFlexGap

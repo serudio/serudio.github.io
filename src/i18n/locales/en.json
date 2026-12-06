@@ -314,6 +314,8 @@
     "manage": "Exercises",
     "pickExercise": "Which exercise to add to",
     "shownExercises": "Exercises shown in the grid",
+    "hideFilters": "Hide filters",
+    "showFilters": "Show filters",
     "reps": "Reps",
     "sets": "Sets",
     "add": "Add",
