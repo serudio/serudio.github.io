@@ -132,17 +132,24 @@ export default function YearGrid({
   } | null>(null);
   const dragging = useRef(false);
 
-  const grid = buildYearGrid(sets, exercises, year, today, columnCap);
-
-  // Today always stays, even with nothing on it: it is the row the next
-  // set gets typed into, and hiding it would mean turning the filter
-  // off again to log a workout.
   // Monday to Sunday around today. getDay() calls Sunday 0, so it is
   // rotated: a week that starts on Monday is the one being trained in.
   const weekday = (new Date(`${today}T00:00:00`).getDay() + 6) % 7;
   const weekFrom = addDays(today, -weekday);
   const weekTo = addDays(weekFrom, 6);
   const currentMonth = Number(today.slice(5, 7));
+
+  // The week goes to the builder so that every one of its days gets a
+  // row, including the ones a month that did not start on a Monday
+  // left behind in the month before.
+  const grid = buildYearGrid(
+    sets,
+    exercises,
+    year,
+    today,
+    columnCap,
+    weekOnly ? weekFrom : null,
+  );
 
   const visible = grid.months
     .map((month) => {
@@ -155,10 +162,22 @@ export default function YearGrid({
       let days = month.days;
       // Dropped outright rather than folded: see the prop's comment for
       // why a past year is left alone.
-      if (hidePastMonths && thisYear && month.month < currentMonth) days = [];
+      //
+      // All but the tail of this week, that is. A month whose 1st is
+      // not a Monday leaves the first days of the current week behind
+      // in the month before, and those days are this week's -- putting
+      // the old month away must not take half the week with it. Older
+      // months hold nothing from this week and so empty themselves
+      // here anyway.
+      if (hidePastMonths && thisYear && month.month < currentMonth) {
+        days = weekOnly ? days.filter((row) => row.date >= weekFrom) : [];
+      }
       if (weekOnly && thisMonth) {
         days = days.filter((row) => row.date >= weekFrom && row.date <= weekTo);
       }
+      // Today always stays, even with nothing on it: it is the row the
+      // next set gets typed into, and hiding it would mean turning the
+      // filter off again to log a workout.
       if (hideEmpty) {
         days = days.filter((row) => row.total > 0 || row.date === today);
       }

@@ -1,4 +1,4 @@
-import { daysInMonth, isoDate } from '../formatDate'
+import { addDays, daysInMonth, isoDate } from '../formatDate'
 import type { Exercise, WorkoutSet } from './db'
 
 /**
@@ -104,8 +104,20 @@ export function widthFor(
  * month in progress is a worksheet and needs its empty rows to type
  * into, while a past month is a record and empty days in it say
  * nothing.
+ *
+ * With `weekFrom` given, every day of that week as well. A month whose
+ * 1st is not a Monday leaves the first days of the current week behind
+ * in the month before, and those days are the current week's however
+ * the calendar divides them. They get their rows here so the week can
+ * arrive whole; which of them are drawn is the view's business, not
+ * this one's.
  */
-function datesFor(sets: WorkoutSet[], year: number, today: string): string[] {
+function datesFor(
+  sets: WorkoutSet[],
+  year: number,
+  today: string,
+  weekFrom: string | null,
+): string[] {
   const dates = new Set(sets.map((set) => set.doneOn))
 
   const todayYear = Number(today.slice(0, 4))
@@ -113,6 +125,15 @@ function datesFor(sets: WorkoutSet[], year: number, today: string): string[] {
     const month = Number(today.slice(5, 7))
     for (let day = 1; day <= daysInMonth(year, month); day += 1) {
       dates.add(isoDate(year, month, day))
+    }
+  }
+
+  if (weekFrom) {
+    for (let day = 0; day < 7; day += 1) {
+      const date = addDays(weekFrom, day)
+      // A week that straddles New Year has its earlier half in another
+      // year's grid, which is built — and fetched — separately.
+      if (Number(date.slice(0, 4)) === year) dates.add(date)
     }
   }
 
@@ -125,6 +146,8 @@ export function buildYearGrid(
   year: number,
   today: string,
   columnCap = MAX_COLUMNS,
+  /** Monday of the week being trained in, when the view asks for one. */
+  weekFrom: string | null = null,
 ): YearGrid {
   const width = widthFor(sets, exercises, columnCap)
 
@@ -151,7 +174,7 @@ export function buildYearGrid(
   // jump anywhere on load. Only the month in progress starts unfolded,
   // so today is near the top without the year having to be turned
   // around or the reader having to be moved.
-  for (const date of datesFor(sets, year, today)) {
+  for (const date of datesFor(sets, year, today, weekFrom)) {
     const month = Number(date.slice(5, 7))
     let block = months[months.length - 1]
     if (!block || block.month !== month) {
