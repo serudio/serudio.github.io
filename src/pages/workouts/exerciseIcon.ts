@@ -1,5 +1,4 @@
 import type { SvgIconComponent } from '@mui/icons-material'
-import { createSvgIcon } from '@mui/material/utils'
 import AirlineSeatLegroomExtraIcon from '@mui/icons-material/AirlineSeatLegroomExtra'
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
@@ -10,20 +9,7 @@ import RowingIcon from '@mui/icons-material/Rowing'
 import SelfImprovementIcon from '@mui/icons-material/SelfImprovement'
 import SportsGymnasticsIcon from '@mui/icons-material/SportsGymnastics'
 import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
-
-/**
- * Parallel bars: MUI's own DensityLarge, stood on end.
- *
- * Drawn from the rotated path rather than by turning the icon with a
- * transform, so it is a plain SvgIcon like every other mark here and
- * needs nothing from whatever it is rendered inside. Its two rules sit
- * at the very edges of the box, which upright is a pair of bars far
- * enough apart to stand between.
- */
-const ParallelBarsIcon = createSvgIcon(
-  <path d="M3 3h2v18H3zM19 3h2v18h-2z" />,
-  'ParallelBars',
-)
+import ViewStreamIcon from '@mui/icons-material/ViewStream'
 
 /**
  * A mark for an exercise, worked out from its name.
@@ -45,7 +31,7 @@ const ParallelBarsIcon = createSvgIcon(
  * rule reaches "тяга".
  */
 const RULES: ReadonlyArray<readonly [readonly string[], SvgIconComponent]> = [
-  [['bar', 'брус'], ParallelBarsIcon],
+  [['bar', 'брус'], ViewStreamIcon],
   [['pull', 'підтяг', 'турнік', 'dip'], SportsGymnasticsIcon],
   [['burpee', 'берпі', 'jump', 'стрибк'], SportsMartialArtsIcon],
   [['ab', 'прес', 'core', 'plank', 'планк', 'stretch', 'розтяж'], SelfImprovementIcon],
