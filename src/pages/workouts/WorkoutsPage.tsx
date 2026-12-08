@@ -75,8 +75,8 @@ const yearOf = (date: string) => Number(date.slice(0, 4))
 
 const VIEW_KEY = 'serudio_workouts_view'
 
-/** How many of an exercise's own usual counts to offer as chips. */
-const REP_CHIPS = 6
+/** How many of an exercise's own recent counts to offer as chips. */
+const REP_CHIPS = 2
 const SET_COUNTS = [1, 2, 3, 4]
 
 interface View {
@@ -448,30 +448,32 @@ export default function WorkoutsPage() {
   }
 
   /**
-   * The counts this exercise is most often done in this year.
+   * The last two counts this exercise was done in.
    *
-   * There used to be a fixed row of round numbers beside these — 10,
-   * 15, 20, 30 — on the assumption that most days are made of them.
-   * They are gone: a count is worth a chip because it is one the hands
-   * actually reach for, not because it is round, and whichever round
-   * numbers are true of an exercise come back here on their own.
+   * Recency rather than frequency, and two rather than a row of them.
+   * What you are about to do is nearly always what you did last time
+   * or the time before, so counting up the whole year only buries
+   * those two among numbers from a programme you have since left.
    *
-   * Counted one set at a time over this year alone: what was typed
-   * often in 2021 is not what the hands reach for now, and opening an
-   * old year to look at it must not change the chips.
+   * This year alone, because opening an old year to look at it must
+   * not change what the chips offer.
    */
-  const favouriteReps = useMemo(() => {
-    const counted = new Map<number, number>()
-    for (const set of byYear[currentYear] ?? []) {
-      if (set.exerciseId !== pickedExercise) continue
-      counted.set(set.reps, (counted.get(set.reps) ?? 0) + 1)
+  const recentReps = useMemo(() => {
+    const mine = (byYear[currentYear] ?? []).filter(
+      (set) => set.exerciseId === pickedExercise,
+    )
+    // Latest day first, and within a day the later set before the
+    // earlier, so "last used" means it however the rows arrived.
+    mine.sort((a, b) =>
+      a.doneOn === b.doneOn ? b.slot - a.slot : a.doneOn < b.doneOn ? 1 : -1,
+    )
+    const latest: number[] = []
+    for (const set of mine) {
+      if (latest.includes(set.reps)) continue
+      latest.push(set.reps)
+      if (latest.length === REP_CHIPS) break
     }
-    return [...counted.entries()]
-      // Most used first, the larger count ahead on a tie, so the row
-      // is the same whichever order the sets came back in.
-      .sort((a, b) => b[1] - a[1] || b[0] - a[0])
-      .slice(0, REP_CHIPS)
-      .map(([value]) => value)
+    return latest
   }, [byYear, currentYear, pickedExercise])
 
   /**
@@ -728,11 +730,12 @@ export default function WorkoutsPage() {
                 onChange={(event) => setReps(event.target.value)}
                 onKeyDown={(event) => event.key === 'Enter' && void handleQuickAdd()}
               />
-              {/* This exercise's own usual counts, beside the field
-                  rather than instead of it: an unusual day happens,
-                  and typing one must stay as easy as it was. */}
+              {/* The last counts this exercise was done in, beside the
+                  field rather than instead of it: an unusual day
+                  happens, and typing one must stay as easy as it
+                  was. */}
               <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ gap: 0.5 }}>
-                {favouriteReps.map((value) => (
+                {recentReps.map((value) => (
                   <Chip
                     key={value}
                     size="small"
