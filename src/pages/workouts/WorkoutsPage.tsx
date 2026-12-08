@@ -97,6 +97,14 @@ interface View {
    */
   hidePastMonths: boolean
   /**
+   * The years behind this one are left off the page entirely.
+   *
+   * They are one line each and already folded, which is little enough
+   * to carry — until there are ten of them under a grid showing one
+   * week.
+   */
+  hidePastYears: boolean
+  /**
    * The whole strip of filters under the form is put away.
    *
    * Once the columns and the month rules are set they tend to stay
@@ -120,6 +128,7 @@ const DEFAULTS: View = {
   weekOnly: false,
   fourColumns: false,
   hidePastMonths: true,
+  hidePastYears: false,
   filtersHidden: false,
   months: {},
 }
@@ -138,6 +147,7 @@ function readView(): View {
       // Compared against false, not true: this one defaults to on,
       // so a view stored before it existed must come back on.
       hidePastMonths: parsed.hidePastMonths !== false,
+      hidePastYears: parsed.hidePastYears === true,
       filtersHidden: parsed.filtersHidden === true,
       hidden: Array.isArray(parsed.hidden)
         ? parsed.hidden.filter((id) => typeof id === 'string')
@@ -871,6 +881,20 @@ export default function WorkoutsPage() {
                 </Typography>
               }
             />
+            <FormControlLabel
+              control={
+                <Checkbox
+                  size="small"
+                  checked={view.hidePastYears}
+                  onChange={(event) => updateView({ hidePastYears: event.target.checked })}
+                />
+              }
+              label={
+                <Typography variant="body2" color="text.secondary">
+                  {t('workouts.hidePastYears')}
+                </Typography>
+              }
+            />
           </Stack>
         )}
 
@@ -890,7 +914,12 @@ export default function WorkoutsPage() {
           />
         )}
 
-        {pastYears.map((row) => (
+        {/* A year already open stays on the page: folding the past
+            away should not pull the thing being read out from under
+            the reader, and shutting it then takes it with the rest. */}
+        {pastYears
+          .filter((row) => !view.hidePastYears || open.includes(row.year))
+          .map((row) => (
           <Box key={row.year} sx={{ mb: 2 }}>
             <ListItemButton onClick={() => void openYear(row.year)} sx={{ borderRadius: 1 }}>
               {open.includes(row.year) ? (
