@@ -77,6 +77,13 @@ const VIEW_KEY = 'serudio_workouts_view'
 
 /** How many of an exercise's own recent counts to offer as chips. */
 const REP_CHIPS = 2
+
+/**
+ * How much of the year the grid draws: this week, this month, or all
+ * of it, in the order the chips are shown.
+ */
+const SPANS = ['week', 'month', 'year'] as const
+type Span = (typeof SPANS)[number]
 const SET_COUNTS = [1, 2, 3, 4]
 
 interface View {
@@ -84,18 +91,18 @@ interface View {
   hideEmpty: boolean
   /** Exercises whose columns are not drawn, by id. */
   hidden: string[]
-  /** The month in progress is cut down to the current week, from Monday. */
-  weekOnly: boolean
+  /**
+   * How much of the year is drawn: the current week, the current
+   * month, or every month of it.
+   *
+   * This was two checkboxes, "hide past months" and "only this week",
+   * which between them could also say "this week, and also every
+   * month before this one" — a thing nobody wanted and the page had
+   * to render. Three states say the same as the two that were meant.
+   */
+  span: Span
   /** Never draw more than four set columns, however many were done. */
   fourColumns: boolean
-  /**
-   * Months already finished are left out of the current year.
-   *
-   * On by default, and the only option here that is: the page opens
-   * on the month being trained in, and ten folded headers above it
-   * are ten rows of nothing to read.
-   */
-  hidePastMonths: boolean
   /**
    * The years behind this one are left off the page entirely.
    *
@@ -125,12 +132,25 @@ interface View {
 const DEFAULTS: View = {
   hideEmpty: false,
   hidden: [],
-  weekOnly: false,
+  // The page opens on the month being trained in: ten folded headers
+  // above it are ten rows of nothing to read.
+  span: 'month',
   fourColumns: false,
-  hidePastMonths: true,
   hidePastYears: false,
   filtersHidden: false,
   months: {},
+}
+
+/**
+ * The span a stored view asks for, including one stored as the two
+ * checkboxes this replaced: "only this week" won over "hide past
+ * months" on the page as well, and a view from before either existed
+ * came back with past months hidden.
+ */
+function spanOf(parsed: Partial<View> & { weekOnly?: unknown; hidePastMonths?: unknown }): Span {
+  if (SPANS.includes(parsed.span as Span)) return parsed.span as Span
+  if (parsed.weekOnly === true) return 'week'
+  return parsed.hidePastMonths === false ? 'year' : 'month'
 }
 
 function readView(): View {
@@ -142,11 +162,8 @@ function readView(): View {
     const parsed = JSON.parse(raw) as Partial<View>
     return {
       hideEmpty: parsed.hideEmpty === true,
-      weekOnly: parsed.weekOnly === true,
       fourColumns: parsed.fourColumns === true,
-      // Compared against false, not true: this one defaults to on,
-      // so a view stored before it existed must come back on.
-      hidePastMonths: parsed.hidePastMonths !== false,
+      span: spanOf(parsed),
       hidePastYears: parsed.hidePastYears === true,
       filtersHidden: parsed.filtersHidden === true,
       hidden: Array.isArray(parsed.hidden)
@@ -825,6 +842,44 @@ export default function WorkoutsPage() {
               )
             })}
             <Box sx={{ flexGrow: 1 }} />
+            {/* One ring around the three, so they read as one control
+                being set rather than three chips being toggled -- the
+                exercise chips a few inches to the left are toggles,
+                and these are not. */}
+            <Box
+              role="radiogroup"
+              aria-label={t('workouts.spanLabel')}
+              sx={{
+                display: 'flex',
+                gap: 0.25,
+                p: '2px',
+                borderRadius: 999,
+                border: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              {SPANS.map((span) => {
+                const on = view.span === span
+                return (
+                  <Chip
+                    key={span}
+                    size="small"
+                    role="radio"
+                    aria-checked={on}
+                    label={t(`workouts.span_${span}`)}
+                    variant={on ? 'filled' : 'outlined'}
+                    color={on ? 'primary' : 'default'}
+                    onClick={() => updateView({ span })}
+                    sx={{
+                      height: 22,
+                      fontSize: '0.75rem',
+                      border: on ? undefined : 0,
+                      '& .MuiChip-label': { px: 1 },
+                    }}
+                  />
+                )
+              })}
+            </Box>
             <FormControlLabel
               control={
                 <Checkbox
@@ -836,34 +891,6 @@ export default function WorkoutsPage() {
               label={
                 <Typography variant="body2" color="text.secondary">
                   {t('workouts.fourColumns')}
-                </Typography>
-              }
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={view.hidePastMonths}
-                  onChange={(event) => updateView({ hidePastMonths: event.target.checked })}
-                />
-              }
-              label={
-                <Typography variant="body2" color="text.secondary">
-                  {t('workouts.hidePastMonths')}
-                </Typography>
-              }
-            />
-            <FormControlLabel
-              control={
-                <Checkbox
-                  size="small"
-                  checked={view.weekOnly}
-                  onChange={(event) => updateView({ weekOnly: event.target.checked })}
-                />
-              }
-              label={
-                <Typography variant="body2" color="text.secondary">
-                  {t('workouts.onlyThisWeek')}
                 </Typography>
               }
             />
@@ -906,8 +933,8 @@ export default function WorkoutsPage() {
             today={today}
             actions={actions}
             hideEmpty={view.hideEmpty}
-            weekOnly={view.weekOnly}
-            hidePastMonths={view.hidePastMonths}
+            weekOnly={view.span === 'week'}
+            hidePastMonths={view.span !== 'year'}
             columnCap={view.fourColumns ? 4 : undefined}
             isMonthOpen={isMonthOpen}
             onToggleMonth={toggleMonth}
@@ -989,8 +1016,8 @@ export default function WorkoutsPage() {
                 today={today}
                 actions={actions}
                 hideEmpty={view.hideEmpty}
-                weekOnly={view.weekOnly}
-                hidePastMonths={view.hidePastMonths}
+                weekOnly={view.span === 'week'}
+                hidePastMonths={view.span !== 'year'}
                 columnCap={view.fourColumns ? 4 : undefined}
                 isMonthOpen={isMonthOpen}
                 onToggleMonth={toggleMonth}
