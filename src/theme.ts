@@ -1,4 +1,4 @@
-import { createTheme, type Theme } from '@mui/material/styles'
+import { createTheme, type PaletteOptions, type Theme } from '@mui/material/styles'
 
 // Palette lifted straight from logo.svg's "obsidian + electric indigo"
 // gradient so the UI and the mark feel like one brand. The light palette
@@ -53,13 +53,22 @@ export const THEME_COLORS: Record<ThemeMode, string> = {
  * Builds the MUI theme for one mode. Component overrides read their
  * colours off the palette rather than hardcoding hexes, so both modes
  * stay consistent from this one definition.
+ *
+ * `palette` replaces brand hues with another set while keeping the
+ * shape, type and component rules — a page that wants its own colours
+ * passes one rather than building a second theme that would then have
+ * to be kept in step with this one. The override goes in before
+ * createTheme rather than being merged onto a finished theme, so
+ * everything MUI derives from a palette (contrast text, the action
+ * and grey ramps) is derived from the colours actually used.
  */
-export function createAppTheme(mode: ThemeMode): Theme {
+export function createAppTheme(mode: ThemeMode, palette?: PaletteOptions): Theme {
   return createTheme({
     palette: {
       mode,
       ...PALETTES[mode],
       accentGradient: BRAND_GRADIENT,
+      ...palette,
     },
     shape: {
       borderRadius: 14,

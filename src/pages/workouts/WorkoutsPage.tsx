@@ -30,7 +30,9 @@ import DownloadIcon from '@mui/icons-material/Download'
 import FilterAltIcon from '@mui/icons-material/FilterAlt'
 import FilterAltOffIcon from '@mui/icons-material/FilterAltOff'
 import TuneIcon from '@mui/icons-material/Tune'
+import { ThemeProvider } from '@mui/material/styles'
 import { exerciseIcon } from './exerciseIcon'
+import { useRetrowaveTheme } from './retrowave'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
 import { useDeclarePageChrome } from '../../components/pageChrome'
@@ -187,7 +189,7 @@ function writeView(view: View): void {
   }
 }
 
-export default function WorkoutsPage() {
+function WorkoutsLog() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
   useDeclarePageChrome({ width: 'xl' })
@@ -1172,5 +1174,22 @@ export default function WorkoutsPage() {
         <Footer />
       </Paper>
     </Container>
+  )
+}
+
+/**
+ * The log in its own colours.
+ *
+ * A nested theme rather than page-local sx: every chip, checkbox,
+ * dialog and menu in here then takes the palette without being told,
+ * and the dialogs keep it although they render through a portal,
+ * because context follows the React tree and not the DOM.
+ */
+export default function WorkoutsPage() {
+  const theme = useRetrowaveTheme()
+  return (
+    <ThemeProvider theme={theme}>
+      <WorkoutsLog />
+    </ThemeProvider>
   )
 }
