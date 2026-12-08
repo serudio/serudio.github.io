@@ -1,4 +1,6 @@
 import type { SvgIconComponent } from '@mui/icons-material'
+import { createSvgIcon } from '@mui/material/utils'
+import AirlineSeatLegroomExtraIcon from '@mui/icons-material/AirlineSeatLegroomExtra'
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
@@ -8,6 +10,18 @@ import RowingIcon from '@mui/icons-material/Rowing'
 import SelfImprovementIcon from '@mui/icons-material/SelfImprovement'
 import SportsGymnasticsIcon from '@mui/icons-material/SportsGymnastics'
 import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
+
+/**
+ * Parallel bars: MUI's own drag handle, stood on end.
+ *
+ * Drawn from the rotated path rather than by turning the icon with a
+ * transform, so it is a plain SvgIcon like every other mark here and
+ * needs nothing from whatever it is rendered inside.
+ */
+const ParallelBarsIcon = createSvgIcon(
+  <path d="M9 4h2v16H9V4zm4 0h2v16h-2V4z" />,
+  'ParallelBars',
+)
 
 /**
  * A mark for an exercise, worked out from its name.
@@ -29,10 +43,12 @@ import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
  * rule reaches "тяга".
  */
 const RULES: ReadonlyArray<readonly [readonly string[], SvgIconComponent]> = [
-  [['pull', 'підтяг', 'турнік', 'bar', 'брус', 'dip'], SportsGymnasticsIcon],
+  [['bar', 'брус'], ParallelBarsIcon],
+  [['pull', 'підтяг', 'турнік', 'dip'], SportsGymnasticsIcon],
   [['burpee', 'берпі', 'jump', 'стрибк'], SportsMartialArtsIcon],
   [['ab', 'прес', 'core', 'plank', 'планк', 'stretch', 'розтяж'], SelfImprovementIcon],
-  [['leg', 'ніг', 'ног', 'squat', 'присід', 'calf', 'calve', 'литк'], DirectionsWalkIcon],
+  [['calf', 'calve', 'литк'], DirectionsWalkIcon],
+  [['leg', 'ніг', 'ног', 'squat', 'присід'], AirlineSeatLegroomExtraIcon],
   [['run', 'біг', 'cardio', 'кардіо'], DirectionsRunIcon],
   [['bike', 'велос'], DirectionsBikeIcon],
   [['swim', 'плав'], PoolIcon],
