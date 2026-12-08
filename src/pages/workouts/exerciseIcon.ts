@@ -4,12 +4,12 @@ import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter'
+import PauseIcon from '@mui/icons-material/Pause'
 import PoolIcon from '@mui/icons-material/Pool'
 import RowingIcon from '@mui/icons-material/Rowing'
 import SelfImprovementIcon from '@mui/icons-material/SelfImprovement'
 import SportsGymnasticsIcon from '@mui/icons-material/SportsGymnastics'
 import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
-import ViewStreamIcon from '@mui/icons-material/ViewStream'
 
 /**
  * A mark for an exercise, worked out from its name.
@@ -31,7 +31,10 @@ import ViewStreamIcon from '@mui/icons-material/ViewStream'
  * rule reaches "тяга".
  */
 const RULES: ReadonlyArray<readonly [readonly string[], SvgIconComponent]> = [
-  [['bar', 'брус'], ViewStreamIcon],
+  // Pause: two upright rules, which is parallel bars seen end on. It
+  // means something else everywhere a player is, and nothing on this
+  // page is a player.
+  [['bar', 'брус'], PauseIcon],
   [['pull', 'підтяг', 'турнік', 'dip'], SportsGymnasticsIcon],
   [['burpee', 'берпі', 'jump', 'стрибк'], SportsMartialArtsIcon],
   [['ab', 'прес', 'core', 'plank', 'планк', 'stretch', 'розтяж'], SelfImprovementIcon],
