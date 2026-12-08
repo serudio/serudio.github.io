@@ -12,14 +12,16 @@ import SportsGymnasticsIcon from '@mui/icons-material/SportsGymnastics'
 import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
 
 /**
- * Parallel bars: MUI's own drag handle, stood on end.
+ * Parallel bars: MUI's own DensityLarge, stood on end.
  *
  * Drawn from the rotated path rather than by turning the icon with a
  * transform, so it is a plain SvgIcon like every other mark here and
- * needs nothing from whatever it is rendered inside.
+ * needs nothing from whatever it is rendered inside. Its two rules sit
+ * at the very edges of the box, which upright is a pair of bars far
+ * enough apart to stand between.
  */
 const ParallelBarsIcon = createSvgIcon(
-  <path d="M9 4h2v16H9V4zm4 0h2v16h-2V4z" />,
+  <path d="M3 3h2v18H3zM19 3h2v18h-2z" />,
   'ParallelBars',
 )
 
