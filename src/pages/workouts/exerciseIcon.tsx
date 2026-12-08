@@ -1,15 +1,32 @@
 import type { SvgIconComponent } from '@mui/icons-material'
+import { createSvgIcon } from '@mui/material/utils'
 import AirlineSeatLegroomExtraIcon from '@mui/icons-material/AirlineSeatLegroomExtra'
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike'
 import DirectionsRunIcon from '@mui/icons-material/DirectionsRun'
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk'
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter'
-import PauseIcon from '@mui/icons-material/Pause'
 import PoolIcon from '@mui/icons-material/Pool'
 import RowingIcon from '@mui/icons-material/Rowing'
 import SelfImprovementIcon from '@mui/icons-material/SelfImprovement'
 import SportsGymnasticsIcon from '@mui/icons-material/SportsGymnastics'
 import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
+
+/**
+ * Parallel bars: MUI's ViewStream, stood on end.
+ *
+ * Redrawn upright rather than turned with a transform, so it stays a
+ * plain SvgIcon like every other mark here and needs nothing of
+ * whatever it is rendered inside. The same two rounded rules the icon
+ * ships, swapped axis for axis: heavier and taller than the Pause
+ * glyph that briefly stood in for it, and not already spoken for.
+ */
+const ParallelBarsIcon = createSvgIcon(
+  <>
+    <rect x="5" y="3" width="6" height="18" rx="2" />
+    <rect x="13" y="3" width="6" height="18" rx="2" />
+  </>,
+  'ParallelBars',
+)
 
 /**
  * A mark for an exercise, worked out from its name.
@@ -31,10 +48,7 @@ import SportsMartialArtsIcon from '@mui/icons-material/SportsMartialArts'
  * rule reaches "тяга".
  */
 const RULES: ReadonlyArray<readonly [readonly string[], SvgIconComponent]> = [
-  // Pause: two upright rules, which is parallel bars seen end on. It
-  // means something else everywhere a player is, and nothing on this
-  // page is a player.
-  [['bar', 'брус'], PauseIcon],
+  [['bar', 'брус'], ParallelBarsIcon],
   [['pull', 'підтяг', 'турнік', 'dip'], SportsGymnasticsIcon],
   [['burpee', 'берпі', 'jump', 'стрибк'], SportsMartialArtsIcon],
   [['ab', 'прес', 'core', 'plank', 'планк', 'stretch', 'розтяж'], SelfImprovementIcon],
