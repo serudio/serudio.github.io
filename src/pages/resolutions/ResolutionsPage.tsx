@@ -19,7 +19,6 @@ import AddIcon from '@mui/icons-material/Add'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
-import { useDeclarePageChrome } from '../../components/pageChrome'
 import { todayIso } from '../../lib/formatDate'
 import {
   addMark,
@@ -67,7 +66,6 @@ type Editing = { resolution: Resolution | null; initial: ResolutionInput } | nul
 
 export default function ResolutionsPage() {
   const { t } = useTranslation()
-  useDeclarePageChrome({ width: 'md' })
 
   const today = useMemo(() => todayIso(), [])
   const thisYear = Number(today.slice(0, 4))
@@ -251,7 +249,7 @@ export default function ResolutionsPage() {
 
   if (!loaded) {
     return (
-      <Container maxWidth="md" disableGutters>
+      <Container maxWidth="sm" disableGutters>
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
           <CircularProgress />
         </Box>
@@ -278,7 +276,7 @@ export default function ResolutionsPage() {
   }
 
   return (
-    <Container maxWidth="md" disableGutters>
+    <Container maxWidth="sm" disableGutters>
       {/* noindex: one account's private list is not a search result. */}
       <Seo
         title={t('resolutions.seoTitle')}
@@ -424,14 +422,9 @@ export default function ResolutionsPage() {
           </Box>
         )}
 
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 2,
-            mb: 2,
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
-          }}
-        >
+        {/* One under another: a list is read down, and side by side the
+            order of the promises was lost. */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
           {shown.map((row) => (
             <ResolutionCard
               key={row.resolution.id}

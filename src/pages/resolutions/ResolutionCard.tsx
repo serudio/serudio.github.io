@@ -164,93 +164,96 @@ export default function ResolutionCard({
         </Typography>
       )}
 
-      {counted && !undated && (
-        <MiniBars
-          title={t('resolutions.byMonth')}
-          bars={byMonth(marks).map((value, month) => ({
-            label: monthName.format(Date.UTC(year, month, 1)),
-            value,
-            color: kept ? 'success.main' : 'primary.main',
-          }))}
-        />
-      )}
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 'auto' }}>
-        {started && counted && (
-          <Box
-            component="form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (step >= 0.01 && step < 1e10 && !busy) onAdd(step)
-            }}
-            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-          >
-            <TextField
-              size="small"
-              type="number"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              inputProps={{
-                min: 0.01,
-                step: 'any',
-                'aria-label': `${t('resolutions.amount')}: ${resolution.title}`,
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 3, rowGap: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {started && counted && (
+            <Box
+              component="form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (step >= 0.01 && step < 1e10 && !busy) onAdd(step)
               }}
-              sx={{ width: 84, '& input': { py: 0.75 } }}
-            />
-            <Button
-              type="submit"
-              size="small"
-              variant={kept ? 'outlined' : 'contained'}
-              startIcon={<AddIcon />}
-              disabled={busy || !(step >= 0.01 && step < 1e10)}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
             >
-              {t('resolutions.addStep')}
+              <TextField
+                size="small"
+                type="number"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                inputProps={{
+                  min: 0.01,
+                  step: 'any',
+                  'aria-label': `${t('resolutions.amount')}: ${resolution.title}`,
+                }}
+                sx={{ width: 84, '& input': { py: 0.75 } }}
+              />
+              <Button
+                type="submit"
+                size="small"
+                variant={kept ? 'outlined' : 'contained'}
+                startIcon={<AddIcon />}
+                disabled={busy || !(step >= 0.01 && step < 1e10)}
+              >
+                {t('resolutions.addStep')}
+              </Button>
+            </Box>
+          )}
+          {started && !counted && !kept && (
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<CheckIcon />}
+              disabled={busy}
+              onClick={() => onAdd(left)}
+            >
+              {t('resolutions.markKept')}
             </Button>
+          )}
+          {started && (
+            <Tooltip title={t('resolutions.setProgress')}>
+              <span>
+                <IconButton
+                  size="small"
+                  disabled={busy}
+                  onClick={onSetProgress}
+                  aria-label={`${t('resolutions.setProgress')}: ${resolution.title}`}
+                >
+                  <TuneIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          {marks.length > 0 && (
+            <Tooltip title={t('resolutions.undo')}>
+              <span>
+                <IconButton
+                  size="small"
+                  disabled={busy}
+                  onClick={onUndo}
+                  aria-label={`${t('resolutions.undo')}: ${resolution.title}`}
+                >
+                  <UndoIcon fontSize="small" />
+                </IconButton>
+              </span>
+            </Tooltip>
+          )}
+          {carryTo !== null && (
+            <Button size="small" startIcon={<RedoIcon />} disabled={busy} onClick={onCarry}>
+              {t('resolutions.carry', { year: carryTo })}
+            </Button>
+          )}
+        </Box>
+        {counted && !undated && (
+          <Box sx={{ display: 'flex', flex: '1 1 180px' }}>
+            <MiniBars
+              title={t('resolutions.byMonth')}
+              bars={byMonth(marks).map((value, month) => ({
+                label: monthName.format(Date.UTC(year, month, 1)),
+                value,
+                color: kept ? 'success.main' : 'primary.main',
+              }))}
+            />
           </Box>
-        )}
-        {started && !counted && !kept && (
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<CheckIcon />}
-            disabled={busy}
-            onClick={() => onAdd(left)}
-          >
-            {t('resolutions.markKept')}
-          </Button>
-        )}
-        {started && (
-          <Tooltip title={t('resolutions.setProgress')}>
-            <span>
-              <IconButton
-                size="small"
-                disabled={busy}
-                onClick={onSetProgress}
-                aria-label={`${t('resolutions.setProgress')}: ${resolution.title}`}
-              >
-                <TuneIcon fontSize="small" />
-              </IconButton>
-            </span>
-          </Tooltip>
-        )}
-        {marks.length > 0 && (
-          <Tooltip title={t('resolutions.undo')}>
-            <span>
-              <IconButton
-                size="small"
-                disabled={busy}
-                onClick={onUndo}
-                aria-label={`${t('resolutions.undo')}: ${resolution.title}`}
-              >
-                <UndoIcon fontSize="small" />
-              </IconButton>
-            </span>
-          </Tooltip>
-        )}
-        {carryTo !== null && (
-          <Button size="small" startIcon={<RedoIcon />} disabled={busy} onClick={onCarry}>
-            {t('resolutions.carry', { year: carryTo })}
-          </Button>
         )}
       </Box>
     </Box>
