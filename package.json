@@ -14,7 +14,8 @@
     "generate:og-image": "node scripts/generate-og-image.mjs",
     "db:migrate": "tsx scripts/migrate.ts",
     "fallback:sync": "tsx scripts/sync-fallback.ts",
-    "test:finance": "deno test --no-lock --allow-env tests/finance"
+    "test:finance": "deno test --no-lock --allow-env tests/finance",
+    "finance:probe": "tsx scripts/finance-probe.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.13.3",
