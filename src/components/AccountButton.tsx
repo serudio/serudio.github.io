@@ -68,8 +68,7 @@ export default function AccountButton() {
           {email}
         </Typography>
         <Divider />
-        {/* Here rather than on the home page: for anyone but the owner
-            it would be a link to a closed door. */}
+        {/* For anyone but the owner it would be a link to a closed door. */}
         {isAdmin && (
           <MenuItem component={RouterLink} to="/finance" onClick={() => setAnchor(null)}>
             <ListItemIcon>

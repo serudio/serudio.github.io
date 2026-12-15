@@ -130,7 +130,8 @@ function parseBody(text: string): Record<string, unknown> | null {
   }
 }
 
-async function get(
+/** One signed GET. The only way anything here talks to Bybit. */
+export async function get(
   credentials: Credentials,
   path: string,
   query: string,

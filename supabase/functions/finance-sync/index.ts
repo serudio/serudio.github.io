@@ -1,11 +1,13 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { readBybit, SyncError } from '../_shared/bybit.ts'
+import { readBybit, SyncError, type Credentials } from '../_shared/bybit.ts'
+import { readPayouts } from '../_shared/bybitEarn.ts'
 import { readRates } from '../_shared/nbu.ts'
 import { isAllowed } from './caller.ts'
 import { kyivDay, runSync, type Store } from './sync.ts'
 
 /**
- * Reads the Bybit balance and the day's exchange rates, and saves both.
+ * Reads the Bybit balance, what Earn has paid out and the day's exchange
+ * rates, and saves them.
  *
  * Called by the daily schedule (migration 0026) and by the Refresh
  * button on /finance. The reply is a status and nothing more: the page
@@ -54,6 +56,50 @@ async function saveRates(database: SupabaseClient): Promise<void> {
   } catch {
     console.error("finance-sync: today's exchange rates could not be read or saved")
   }
+}
+
+/**
+ * New Earn payouts. Also not worth failing the sync for: the balance is
+ * right without them, and the next run picks up whatever was missed.
+ */
+async function saveEarnings(database: SupabaseClient, credentials: Credentials): Promise<void> {
+  try {
+    const account = await database.from('finance_accounts').select('id').eq('slug', 'bybit').single()
+    if (account.error) throw account.error
+    const last = await database
+      .from('finance_earnings')
+      .select('paid_at')
+      .eq('account_id', account.data.id)
+      .order('paid_at', { ascending: false })
+      .limit(1)
+    if (last.error) throw last.error
+
+    const payouts = await readPayouts(
+      credentials,
+      last.data.length > 0 ? Date.parse(last.data[0].paid_at) : null,
+    )
+    if (payouts.length === 0) return
+    const { error } = await database.from('finance_earnings').upsert(
+      payouts.map(({ id, paidAt, coin, amount, usd }) => ({
+        account_id: account.data.id,
+        id,
+        paid_at: paidAt,
+        coin,
+        amount,
+        usd,
+      })),
+    )
+    if (error) throw error
+  } catch {
+    console.error('finance-sync: Earn payouts could not be read or saved')
+  }
+}
+
+function bybitCredentials(): Credentials {
+  const key = Deno.env.get('BYBIT_API_KEY')
+  const secret = Deno.env.get('BYBIT_API_SECRET')
+  if (!key || !secret) throw new SyncError('not_configured')
+  return { key, secret }
 }
 
 function bybitStore(database: SupabaseClient): Store {
@@ -109,12 +155,10 @@ Deno.serve(async (request) => {
 
     const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
     const rates = saveRates(database)
-    const result = await runSync(bybitStore(database), () => {
-      const key = Deno.env.get('BYBIT_API_KEY')
-      const secret = Deno.env.get('BYBIT_API_SECRET')
-      if (!key || !secret) throw new SyncError('not_configured')
-      return readBybit({ key, secret })
-    })
+    // Async, so that a missing key is a failed read and not a crash.
+    const result = await runSync(bybitStore(database), async () => await readBybit(bybitCredentials()))
+    // Only now: a good result is what says the key is read-only.
+    if (result.status === 'ok') await saveEarnings(database, bybitCredentials())
     await rates
     return Response.json(result, { headers: CORS })
   } catch {

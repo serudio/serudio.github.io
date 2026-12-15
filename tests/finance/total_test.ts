@@ -31,40 +31,41 @@ Deno.test('hryvnia needs no rate, and an unknown currency has none', () => {
   assert.equal(rateOn(rates, 'GBP', '2026-12-10'), null)
 })
 
-Deno.test('the total adds every currency in hryvnia', () => {
+Deno.test('the total adds every currency in dollars', () => {
   const holdings = [
     holding('USD', at('2026-12-10', 100)),
-    holding('EUR', at('2026-12-10', 10)),
-    holding('UAH', at('2026-12-10', 7)),
+    holding('EUR', at('2026-12-10', 23)),
+    holding('UAH', at('2026-12-10', 92)),
   ]
-  assert.deepEqual(totalHistory(holdings, rates), [{ day: '2026-12-10', amount: 4600 + 500 + 7 }])
+  assert.deepEqual(totalHistory(holdings, rates), [{ day: '2026-12-10', amount: 100 + 25 + 2 }])
 })
 
 Deno.test('cash typed in once counts on every later day', () => {
   const holdings = [
     holding('USD', at('2026-12-01', 1), at('2026-12-02', 1), at('2026-12-03', 1)),
-    holding('UAH', at('2026-12-02', 100)),
+    holding('UAH', at('2026-12-02', 90)),
   ]
   assert.deepEqual(totalHistory(holdings, rates), [
-    { day: '2026-12-01', amount: 45 },
-    { day: '2026-12-02', amount: 145 },
-    { day: '2026-12-03', amount: 145 },
+    { day: '2026-12-01', amount: 1 },
+    { day: '2026-12-02', amount: 3 },
+    { day: '2026-12-03', amount: 3 },
   ])
 })
 
 Deno.test('with a rate missing there is no total, rather than one that leaves money out', () => {
   assert.equal(totalHistory([holding('GBP', at('2026-12-01', 1))], rates), null)
+  assert.equal(totalHistory([holding('UAH', at('2026-12-01', 1))], []), null)
 })
 
-Deno.test('a place with nothing in it yet needs no rate', () => {
-  assert.deepEqual(totalHistory([holding('GBP'), holding('UAH', at('2026-12-01', 5))], []), [
+Deno.test('dollars, and a place with nothing in it yet, need no rate', () => {
+  assert.deepEqual(totalHistory([holding('GBP'), holding('USD', at('2026-12-01', 5))], []), [
     { day: '2026-12-01', amount: 5 },
   ])
 })
 
 Deno.test('entering cash for the first time is not a gain', () => {
   const holdings = [
-    holding('UAH', at('2026-12-01', 100), at('2026-12-31', 130)),
+    holding('USD', at('2026-12-01', 100), at('2026-12-31', 130)),
     holding('UAH', at('2026-12-31', 5000)),
   ]
   assert.deepEqual(totalChange(holdings, rates), {
@@ -74,8 +75,8 @@ Deno.test('entering cash for the first time is not a gain', () => {
 
 Deno.test('changing cash that was already there does count', () => {
   const holdings = [
-    holding('UAH', at('2026-12-01', 100), at('2026-12-31', 100)),
-    holding('UAH', at('2026-12-01', 50), at('2026-12-20', 20)),
+    holding('USD', at('2026-12-01', 100), at('2026-12-31', 100)),
+    holding('USD', at('2026-12-01', 50), at('2026-12-20', 20)),
   ]
   assert.equal(totalChange(holdings, rates)?.amount, -30)
 })

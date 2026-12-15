@@ -18,8 +18,8 @@ import {
   type ManualPlace,
 } from '../../lib/finance/db'
 import type { Snapshot } from '../../lib/finance/history'
-import { parseAmount, totalHistory, type Rate } from '../../lib/finance/total'
-import { formatMoney } from './money'
+import { parseAmount, rateOn, totalHistory, type Rate } from '../../lib/finance/total'
+import RowTotal from './RowTotal'
 
 /**
  * A place typed in by hand (cash, bank accounts, deposits, bonds): one
@@ -71,6 +71,7 @@ export default function ManualRow({
     rates,
   )
   const total = history?.[history.length - 1]
+  const dollar = total ? rateOn(rates, 'USD', total.day) : null
   const changedAt = places
     .flatMap(({ account }) => account.lastSuccessAt ?? [])
     .sort((a, b) => Date.parse(a) - Date.parse(b))
@@ -118,11 +119,7 @@ export default function ManualRow({
                 : t('finance.manualEmpty')}
             </Typography>
           </Box>
-          <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-            {total
-              ? formatMoney(total.amount, 'UAH', locale, { maximumFractionDigits: 0 })
-              : '—'}
-          </Typography>
+          <RowTotal usd={total?.amount} uah={total && dollar ? total.amount * dollar : null} locale={locale} />
         </Box>
       </AccordionSummary>
       <AccordionDetails>

@@ -18,6 +18,7 @@ import {
   HOME_LINK_GROUPS,
   findHomeLink,
   homePageLinks,
+  ownerLinks,
   type HomeLink,
 } from '../data/homeLinks'
 import { useUsage } from '../lib/useUsage'
@@ -65,7 +66,7 @@ function ChipRow({ links, onOpen }: { links: HomeLink[]; onOpen: (id: string) =>
  */
 export default function HomePage() {
   const { t } = useTranslation()
-  const { session, loading: authLoading, configured, signIn } = useAuth()
+  const { session, isAdmin, loading: authLoading, configured, signIn } = useAuth()
   const [query, setQuery] = useState('')
 
   // Local when signed out, the account's when signed in.
@@ -77,10 +78,11 @@ export default function HomePage() {
   // Matching happens on the translated label so search works in whichever
   // language the visitor is reading.
   const matches = useMemo(() => {
+    const links = isAdmin ? [...homePageLinks, ...ownerLinks] : homePageLinks
     const needle = query.trim().toLowerCase()
-    if (!needle) return homePageLinks
-    return homePageLinks.filter((link) => t(link.labelKey).toLowerCase().includes(needle))
-  }, [query, t])
+    if (!needle) return links
+    return links.filter((link) => t(link.labelKey).toLowerCase().includes(needle))
+  }, [query, t, isAdmin])
 
   const mostUsed = useMemo(
     () =>
@@ -145,7 +147,8 @@ export default function HomePage() {
           return (
             <Box key={group} sx={{ mb: 3 }}>
               <SectionHeading>{t(GROUP_HEADING_KEYS[group])}</SectionHeading>
-              <ChipRow links={links} onOpen={handleOpen} />
+              {/* Not counted: the shortcuts above are for everyone's links. */}
+              <ChipRow links={links} onOpen={group === 'finance' ? () => {} : handleOpen} />
             </Box>
           )
         })}

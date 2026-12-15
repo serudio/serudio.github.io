@@ -154,8 +154,9 @@ domain move.
 - The owner's balances, for the owner only: `<RequireAuth admin>` on the
   route and `is_owner()` in migration 0027, which checks the Google identity
   rather than anything in the session a user can edit. It is linked from the account
-  menu alone. Keep it off the home page, `homeLinks.ts` and the sitemap,
-  and never put an `<AdSlot>` on it.
+  menu and, through `ownerLinks` in `homeLinks.ts`, from the home page, for
+  the owner only. Keep it out of `homeLinks` itself and the sitemap, and
+  never put an `<AdSlot>` on it.
 - Google's ad and analytics scripts are kept off this page, because a
   script can read what the page shows: `src/lib/ownScripts.ts` strips them
   from its HTML file, and `<OwnScriptsOnly>` reloads when it is reached
@@ -166,7 +167,10 @@ domain move.
   No one can write them through the API, with one exception: cash,
   bank accounts, deposits and bonds, which the owner types in (USD, EUR,
   UAH) through `finance_set_amounts()` in migration 0028.
-- The total is in hryvnia, at the National Bank's rate for each day, saved
+- Bybit Earn payouts are saved by the same sync in `finance_earnings`, and
+  things sold are kept by the owner in `finance_sales` (migration 0029).
+  Neither is added to the total: that money is already in a balance.
+- Totals are in dollars, with hryvnias smaller beside them, at the National Bank's rate for each day, saved
   in `finance_rates` by the same sync. `src/lib/finance/total.ts` adds it
   up and shows no total at all when a rate is missing.
 - **Providers are read-only.** The function sends only GETs and refuses a

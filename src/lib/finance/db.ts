@@ -1,16 +1,18 @@
 import { FunctionRegion } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
+import type { Earning } from './earnings'
 import { loadPages, type Snapshot } from './history'
+import type { Sale } from './sales'
 import type { Rate } from './total'
 
 /**
  * Finance data access.
  *
- * Row-level security (migrations 0026 to 0028) lets only the owner read
- * these tables, and nobody write them directly. Balances arrive through
+ * Row-level security (migrations 0026 to 0029) lets only the owner read
+ * these tables, and nobody write a balance directly. Balances arrive through
  * the finance-sync function, which holds the providers' keys; cash,
  * bank accounts, deposits and bonds are typed in, through
- * finance_set_amounts().
+ * finance_set_amounts(). Sales are a list the owner edits freely.
  */
 
 export interface FinanceAccount {
@@ -135,6 +137,73 @@ export async function setAmounts(
       p_eur: amounts.EUR ?? null,
       p_uah: amounts.UAH ?? null,
     })
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+  if (error) throw error
+}
+
+/** Every payout a place has made, oldest first. */
+export function getEarnings(accountId: string): Promise<Earning[]> {
+  return loadPages(async (from, to) => {
+    const { data, error } = await client()
+      .from('finance_earnings')
+      .select('paid_at, coin, usd')
+      .eq('account_id', accountId)
+      .order('paid_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+      .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+    if (error) throw error
+
+    return (data ?? []).map((row) => ({
+      paidAt: row.paid_at as string,
+      coin: row.coin as string,
+      usd: row.usd === null ? null : Number(row.usd),
+    }))
+  })
+}
+
+/** Everything sold, newest first. */
+export function getSales(): Promise<Sale[]> {
+  return loadPages(async (from, to) => {
+    const { data, error } = await client()
+      .from('finance_sales')
+      .select('id, item, category, amount, currency, sold_on, rate')
+      .order('sold_on', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)
+      .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+    if (error) throw error
+
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      item: row.item as string,
+      category: row.category as string | null,
+      amount: Number(row.amount),
+      currency: row.currency as string,
+      soldOn: row.sold_on as string,
+      rate: Number(row.rate),
+    }))
+  })
+}
+
+/** Adds a sale, or changes the one with this id. */
+export async function saveSale({ id, soldOn, ...rest }: Omit<Sale, 'id'> & { id?: string }) {
+  const row = { ...rest, sold_on: soldOn }
+  const table = client().from('finance_sales')
+  const { data, error } = await (id ? table.update(row).eq('id', id) : table.insert(row))
+    .select('id')
+    .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+  if (error) throw error
+  // A row the database will not let us touch is no error, just no row.
+  if (data.length !== 1) throw new Error('sale not saved')
+}
+
+export async function deleteSale(id: string): Promise<void> {
+  const { error } = await client()
+    .from('finance_sales')
+    .delete()
+    .eq('id', id)
     .abortSignal(AbortSignal.timeout(REQUEST_TIMEOUT_MS))
   if (error) throw error
 }

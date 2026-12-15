@@ -6,29 +6,41 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { FinanceAccount } from '../../lib/finance/db'
+import { earnedSummary, type Earning } from '../../lib/finance/earnings'
 import { keyDaysLeft, type Snapshot } from '../../lib/finance/history'
+import { rateOn, type Rate } from '../../lib/finance/total'
 import { formatMoney } from './money'
+import RowTotal from './RowTotal'
+import { formatDateOnly } from '../../lib/formatDate'
 import { formatMoment } from './when'
 
 /** From here on the key's expiry is a warning rather than a detail. */
 const KEY_WARNING_DAYS = 14
+/** Payouts are daily, so a gap this long means they stopped or were missed. */
+const PAYOUT_LATE_MS = 3 * 24 * 60 * 60 * 1000
 const KNOWN_PARTS = ['trading', 'funding', 'earn']
 
 /** One place money is kept: its balance, opening to what that is made of. */
 export default function PlaceRow({
   account,
   latest,
+  earnings,
+  rates,
   now,
   locale,
 }: {
   account: FinanceAccount
   latest: Snapshot | undefined
+  earnings: Earning[]
+  rates: Rate[]
   now: Date
   locale: string
 }) {
   const { t } = useTranslation()
   const daysLeft = keyDaysLeft(account.keyExpiresAt, now)
   const keyWarning = daysLeft !== null && daysLeft <= KEY_WARNING_DAYS
+  const dollar = latest ? rateOn(rates, 'USD', latest.day) : null
+  const earned = earnedSummary(earnings, now)
   const money = (amount: number) => formatMoney(amount, account.currency, locale)
 
   return (
@@ -53,9 +65,11 @@ export default function PlaceRow({
               </Typography>
             )}
           </Box>
-          <Typography sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-            {latest ? money(latest.amount) : '—'}
-          </Typography>
+          <RowTotal
+            usd={latest?.amount}
+            uah={latest && dollar !== null ? latest.amount * dollar : null}
+            locale={locale}
+          />
         </Box>
       </AccordionSummary>
       <AccordionDetails>
@@ -67,6 +81,38 @@ export default function PlaceRow({
             <Typography variant="body2">{money(part.amount)}</Typography>
           </Box>
         ))}
+        {earned && (
+          <Box sx={{ mt: 1 }}>
+            {[
+              { label: t('finance.earnedMonth'), amount: earned.month },
+              {
+                label: t('finance.earnedSince', {
+                  day: formatDateOnly(earned.since.slice(0, 10), locale),
+                }),
+                amount: earned.all,
+              },
+            ].map(({ label, amount }) => (
+              <Box key={label} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, py: 0.25 }}>
+                <Typography variant="body2" color="text.secondary">
+                  {label}
+                </Typography>
+                <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+                  {formatMoney(amount, 'USD', locale, { signDisplay: 'exceptZero' })}
+                </Typography>
+              </Box>
+            ))}
+            {earned.unpriced.length > 0 && (
+              <Typography variant="caption" color="text.secondary" component="div">
+                {t('finance.earnedUnpriced', { coins: earned.unpriced.join(', ') })}
+              </Typography>
+            )}
+            {now.getTime() - Date.parse(earned.last) > PAYOUT_LATE_MS && (
+              <Typography variant="caption" color="warning.main" component="div">
+                {t('finance.earnedLast', { day: formatDateOnly(earned.last.slice(0, 10), locale) })}
+              </Typography>
+            )}
+          </Box>
+        )}
         {daysLeft !== null && !keyWarning && (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
             {t('finance.keyExpires', { count: daysLeft })}

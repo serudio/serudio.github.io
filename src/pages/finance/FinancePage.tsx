@@ -17,7 +17,9 @@ import { formatDateOnly, todayIso } from '../../lib/formatDate'
 import {
   MANUAL_PLACES,
   getAccounts,
+  getEarnings,
   getRates,
+  getSales,
   getSnapshots,
   refreshFinance,
   type FinanceAccount,
@@ -30,8 +32,11 @@ import {
   type Snapshot,
 } from '../../lib/finance/history'
 import { rateOn, totalChange, totalHistory, type Rate } from '../../lib/finance/total'
+import type { Earning } from '../../lib/finance/earnings'
+import type { Sale } from '../../lib/finance/sales'
 import BalanceLine from './BalanceLine'
 import ManualRow from './ManualRow'
+import SalesRow from './SalesRow'
 import PlaceRow from './PlaceRow'
 import { formatMoney } from './money'
 import { formatMoment } from './when'
@@ -42,7 +47,8 @@ import { formatMoment } from './when'
  * Behind <RequireAuth admin>, and the database enforces the same thing
  * independently (migrations 0026 to 0028). Balances are written by the
  * finance-sync function, each morning and on Refresh; cash, bank
- * accounts, deposits and bonds are typed in here. The total is in hryvnia, at each day's own rate.
+ * accounts, deposits and bonds are typed in here. Totals are in dollars, at each day's own rate,
+ * with hryvnias beside them.
  *
  * A figure is never shown without saying when it is from, because a
  * sync that quietly stopped would otherwise look like a calm month.
@@ -54,22 +60,31 @@ const CLOCK_MS = 5 * 60 * 1000
 interface Place {
   account: FinanceAccount
   snapshots: Snapshot[]
+  /** What it has paid out. Only synced places have any. */
+  earnings: Earning[]
 }
 
 interface Finances {
   places: Place[]
   rates: Rate[]
+  sales: Sale[]
 }
 
-const TOTAL_CURRENCY = 'UAH'
+const TOTAL_CURRENCY = 'USD'
 const WHOLE = { maximumFractionDigits: 0 }
 
 async function loadFinances(): Promise<Finances> {
-  const [accounts, rates] = await Promise.all([getAccounts(), getRates()])
+  const [accounts, rates, sales] = await Promise.all([getAccounts(), getRates(), getSales()])
   const places = await Promise.all(
-    accounts.map(async (account) => ({ account, snapshots: await getSnapshots(account.id) })),
+    accounts.map(async (account) => {
+      const [snapshots, earnings] = await Promise.all([
+        getSnapshots(account.id),
+        account.kind === 'synced' ? getEarnings(account.id) : [],
+      ])
+      return { account, snapshots, earnings }
+    }),
   )
-  return { places, rates }
+  return { places, rates, sales }
 }
 
 export default function FinancePage() {
@@ -144,9 +159,9 @@ export default function FinancePage() {
   const latest = history?.[history.length - 1]
   const hasFigures = holdings.some(({ snapshots }) => snapshots.length > 0)
   const today = todayIso(now)
+  const dollar = latest ? rateOn(rates, 'USD', latest.day) : null
   const change = totalChange(holdings, rates)
   const visible = inRange(history ?? [], range, today)
-  const dollar = rateOn(rates, 'USD', today)
   const rateDay = rates.filter(({ day }) => day <= today).pop()?.day
 
   return (
@@ -229,8 +244,8 @@ export default function FinancePage() {
             >
               {formatMoney(latest.amount, TOTAL_CURRENCY, locale, WHOLE)}
               {dollar !== null && (
-                <Typography component="span" color="text.secondary" sx={{ ml: 1 }}>
-                  ≈ {formatMoney(latest.amount / dollar, 'USD', locale, WHOLE)}
+                <Typography component="span" color="text.secondary" sx={{ ml: 1.5 }}>
+                  {formatMoney(latest.amount * dollar, 'UAH', locale, WHOLE)}
                 </Typography>
               )}
             </Typography>
@@ -280,11 +295,13 @@ export default function FinancePage() {
           </>
         )}
 
-        {synced.map(({ account, snapshots }) => (
+        {synced.map(({ account, snapshots, earnings }) => (
           <PlaceRow
             key={account.id}
             account={account}
             latest={snapshots[snapshots.length - 1]}
+            earnings={earnings}
+            rates={rates}
             now={now}
             locale={locale}
           />
@@ -300,6 +317,10 @@ export default function FinancePage() {
             onSaved={load}
           />
         ))}
+
+        {finances && (
+          <SalesRow sales={finances.sales} rates={rates} now={now} locale={locale} onSaved={load} />
+        )}
 
         {rateDay && (
           <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>

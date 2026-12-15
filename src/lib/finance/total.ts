@@ -1,7 +1,7 @@
 import { changeOver, type Change, type DayAmount, type Snapshot } from './history.ts'
 
 /**
- * One total out of places in different currencies, in hryvnia.
+ * One total out of places in different currencies, in dollars.
  *
  * Each day is valued at its own day's rate, so an old total does not
  * shift when today's rate does.
@@ -21,10 +21,11 @@ export interface Holding {
 }
 
 const HRYVNIA = 'UAH'
+const DOLLAR = 'USD'
 /** Matches the limit in migration 0028. */
 const MAX_AMOUNT = 1e12
 
-/** The day's rate, else the last one before it, else the first there is. */
+/** In hryvnia, which is how rates are published: the day's rate, else the last one before it, else the first there is. */
 export function rateOn(rates: Rate[], currency: string, day: string): number | null {
   if (currency === HRYVNIA) return 1
 
@@ -36,6 +37,14 @@ export function rateOn(rates: Rate[], currency: string, day: string): number | n
     if (!earliest || rate.day < earliest.day) earliest = rate
   }
   return (before ?? earliest)?.uah ?? null
+}
+
+/** What one unit was worth in dollars that day. Dollars need no rate. */
+function dollarsFor(rates: Rate[], currency: string, day: string): number | null {
+  if (currency === DOLLAR) return 1
+  const own = rateOn(rates, currency, day)
+  const dollar = rateOn(rates, DOLLAR, day)
+  return own === null || dollar === null ? null : own / dollar
 }
 
 /**
@@ -59,7 +68,7 @@ export function totalHistory(holdings: Holding[], rates: Rate[]): DayAmount[] | 
       while (next[index] < snapshots.length && snapshots[next[index]].day <= day) next[index] += 1
       if (next[index] === 0) continue
 
-      const rate = rateOn(rates, currency, day)
+      const rate = dollarsFor(rates, currency, day)
       if (rate === null) return null
       amount += snapshots[next[index] - 1].amount * rate
     }

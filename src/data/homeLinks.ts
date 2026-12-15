@@ -19,6 +19,7 @@ export type HomeLinkGroup =
   | 'todo'
   | 'workouts'
   | 'quotes'
+  | 'finance'
 
 export interface HomeLink {
   id: string
@@ -47,6 +48,8 @@ export const HOME_LINK_GROUPS: HomeLinkGroup[] = [
   'todo',
   'workouts',
   'quotes',
+  // Last, so it appearing once the owner is recognised moves nothing.
+  'finance',
 ]
 
 /** i18n key for each group's heading. */
@@ -60,6 +63,7 @@ export const GROUP_HEADING_KEYS: Record<HomeLinkGroup, string> = {
   // Named for what the section is for, not what it contains; the
   // /quotes page itself is still titled "Quotes".
   quotes: 'quotes.homeHeading',
+  finance: 'finance.menu',
 }
 
 const projectLinks: HomeLink[] = projects.map((project) => ({
@@ -138,6 +142,14 @@ export const homeLinks: HomeLink[] = [
 
 /** What the home page shows: everything the menu has, less the detours. */
 export const homePageLinks: HomeLink[] = homeLinks.filter((link) => !link.navOnly)
+
+/**
+ * For the owner alone, so kept out of the lists above: whatever shows
+ * those can never show this to anyone else by forgetting to check.
+ */
+export const ownerLinks: HomeLink[] = [
+  { id: 'finance.index', labelKey: 'finance.title', group: 'finance', to: '/finance' },
+]
 
 export function findHomeLink(id: string): HomeLink | undefined {
   return homeLinks.find((link) => link.id === id)
