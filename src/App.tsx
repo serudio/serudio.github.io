@@ -12,6 +12,7 @@ import QuotesPage from "./pages/quotes/QuotesPage";
 import GoalsPage from "./pages/goals/GoalsPage";
 import FinancePage from "./pages/finance/FinancePage";
 import OwnScriptsOnly from "./pages/finance/OwnScriptsOnly";
+import ResolutionsPage from "./pages/resolutions/ResolutionsPage";
 import WorkoutsPage from "./pages/workouts/WorkoutsPage";
 import TodoPage from "./pages/todo/TodoPage";
 import TravelPage from "./pages/travel/TravelPage";
@@ -111,6 +112,16 @@ export default function App() {
           element={
             <RequireAuth>
               <GoalsPage />
+            </RequireAuth>
+          }
+        />
+        {/* Year resolutions: private in the same two places (migration
+            0025). */}
+        <Route
+          path="/resolutions"
+          element={
+            <RequireAuth>
+              <ResolutionsPage />
             </RequireAuth>
           }
         />

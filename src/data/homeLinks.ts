@@ -102,6 +102,12 @@ const travelLinks: HomeLink[] = [
 const goalLinks: HomeLink[] = [
   // Needs an account, like the packing list; RequireAuth sorts that out.
   { id: 'goals.index', labelKey: 'goals.myGoals', group: 'goals', to: '/goals' },
+  {
+    id: 'resolutions.index',
+    labelKey: 'resolutions.title',
+    group: 'goals',
+    to: '/resolutions',
+  },
 ]
 
 const todoLinks: HomeLink[] = [

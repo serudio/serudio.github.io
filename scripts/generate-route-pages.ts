@@ -203,6 +203,13 @@ const pages: RoutePage[] = [
     noIndex: true,
   },
   {
+    // Same as /goals: one account's private list, so noindex.
+    route: '/resolutions',
+    title: translate('resolutions.seoTitle'),
+    description: translate('resolutions.seoDescription'),
+    noIndex: true,
+  },
+  {
     // Same as /goals: a real file so a typed or bookmarked URL answers
     // 200, and noindex because the page is one account's training log.
     route: '/workouts',
