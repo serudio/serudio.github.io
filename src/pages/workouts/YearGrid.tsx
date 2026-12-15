@@ -91,6 +91,7 @@ export default function YearGrid({
   weekOnly = true,
   hidePastMonths = false,
   columnCap,
+  bestYearReps,
   isMonthOpen,
   onToggleMonth,
 }: {
@@ -112,6 +113,8 @@ export default function YearGrid({
   hidePastMonths?: boolean;
   /** Draw at most this many set columns per exercise. */
   columnCap?: number;
+  /** Per exercise, the most done in any one year, to mark a match. */
+  bestYearReps: Record<string, number>;
   isMonthOpen(year: number, month: number): boolean;
   onToggleMonth(year: number, month: number): void;
 }) {
@@ -367,41 +370,56 @@ export default function YearGrid({
             >
               {year}
             </Box>
-            {exercises.map((exercise) => (
-              <Box
-                component="th"
-                key={exercise.id}
-                colSpan={(grid.width[exercise.id] ?? 0) + 1}
-                sx={{ ...cell, ...groupEdge, fontWeight: 700 }}
-              >
-                {exercise.name}{" "}
-                {/* The year's total for THIS exercise, beside the name
-                    it belongs to. It used to sit above the day-total
-                    column, a row down, where it read as the heading of
-                    that column rather than as the exercise's figure. */}
+            {exercises.map((exercise) => {
+              const reps = grid.totals[exercise.id] ?? 0;
+              const bestYear = reps > 0 && reps === bestYearReps[exercise.id];
+              return (
                 <Box
-                  component="span"
-                  sx={{ fontWeight: 400, color: "text.secondary" }}
+                  component="th"
+                  key={exercise.id}
+                  colSpan={(grid.width[exercise.id] ?? 0) + 1}
+                  sx={{ ...cell, ...groupEdge, fontWeight: 700 }}
                 >
-                  {grid.totals[exercise.id] ?? 0}
-                  {/* The biggest single set beside the year's total:
-                      how much at once, next to how much in all. Left
-                      out when there is nothing to report, so a fresh
-                      exercise does not carry a "max 0". */}
-                  {(grid.best[exercise.id] ?? 0) > 0 && (
+                  {exercise.name}{" "}
+                  {/* The year's total for THIS exercise, beside the name
+                      it belongs to. It used to sit above the day-total
+                      column, a row down, where it read as the heading of
+                      that column rather than as the exercise's figure. */}
+                  <Box
+                    component="span"
+                    sx={{ fontWeight: 400, color: "text.secondary" }}
+                  >
+                    {/* Same mark as the folded year lines give it. */}
                     <Box
                       component="span"
-                      title={t("workouts.bestSetHint")}
-                      sx={{ ml: 0.75, opacity: 0.75 }}
+                      sx={
+                        bestYear
+                          ? { color: "secondary.main", fontWeight: 700 }
+                          : undefined
+                      }
+                      title={bestYear ? t("workouts.bestYearHint") : undefined}
                     >
-                      {t("workouts.bestSet", {
-                        value: grid.best[exercise.id],
-                      })}
+                      {reps}
                     </Box>
-                  )}
+                    {/* The biggest single set beside the year's total:
+                        how much at once, next to how much in all. Left
+                        out when there is nothing to report, so a fresh
+                        exercise does not carry a "max 0". */}
+                    {(grid.best[exercise.id] ?? 0) > 0 && (
+                      <Box
+                        component="span"
+                        title={t("workouts.bestSetHint")}
+                        sx={{ ml: 0.75, opacity: 0.75 }}
+                      >
+                        {t("workouts.bestSet", {
+                          value: grid.best[exercise.id],
+                        })}
+                      </Box>
+                    )}
+                  </Box>
                 </Box>
-              </Box>
-            ))}
+              );
+            })}
           </Box>
 
           <Box component="tr">
