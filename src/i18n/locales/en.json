@@ -557,6 +557,7 @@
     "emptyRange": "No balances saved in this period.",
     "changeMonth": "{{amount}} in 30 days",
     "changeSince": "{{amount}} since {{day}}",
+    "changeBetween": "{{amount}} from {{day}} to {{until}}",
     "historyStarts": "History starts on {{day}}.",
     "range": "Period",
     "ranges": {
@@ -582,7 +583,7 @@
       "key_expired": "The key has expired. Create a new read-only one.",
       "key_rejected": "The key was not accepted.",
       "key_not_read_only": "The key can do more than read, so it was not used. Create a read-only one.",
-      "location_refused": "Requests from this location were refused.",
+      "location_refused": "The service refused the request: the location is blocked, or there were too many requests.",
       "provider_unavailable": "The service did not respond.",
       "bad_reply": "The reply could not be understood."
     }

@@ -20,25 +20,45 @@ const HOUR_MS = 60 * 60 * 1000
 const STALE_AFTER_MS = 36 * HOUR_MS
 const RANGE_DAYS: Record<Exclude<Range, 'all'>, number> = { month: 30, year: 365 }
 
+/** A missed morning or two either side still reads as "30 days". */
+const PERIOD_TOLERANCE_DAYS = 3
+
 /**
  * How far the balance has moved, deposits and withdrawals included, so
- * never to be called profit. `full` is false while the history is
- * shorter than the period and the change is only since its first day.
+ * never to be called profit.
+ *
+ * Measured back from the latest figure rather than from today, so a
+ * history that has stopped is not passed off as recent. `full` is false
+ * when there is no figure from about `days` before it, because the
+ * history is too short or has a gap there: the change is then only
+ * between the two days given.
  */
 export function changeOver(
   snapshots: Snapshot[],
-  today: string,
   days = 30,
-): { amount: number; since: string; full: boolean } | null {
-  const latest = snapshots[snapshots.length - 1]
-  if (!latest) return null
+): { amount: number; since: string; until: string; full: boolean } | null {
+  if (snapshots.length < 2) return null
 
-  const start = addDays(today, -days)
+  const latest = snapshots[snapshots.length - 1]
+  const start = addDays(latest.day, -days)
   const before = snapshots.filter((snapshot) => snapshot.day <= start)
   const baseline = before[before.length - 1] ?? snapshots[0]
-  if (baseline === latest) return null
 
-  return { amount: latest.amount - baseline.amount, since: baseline.day, full: before.length > 0 }
+  return {
+    amount: latest.amount - baseline.amount,
+    since: baseline.day,
+    until: latest.day,
+    full: before.length > 0 && baseline.day >= addDays(start, -PERIOD_TOLERANCE_DAYS),
+  }
+}
+
+/** Which sentence is true of a change, as the key under `finance.*`. */
+export function changeWording(
+  change: { until: string; full: boolean },
+  today: string,
+): 'changeMonth' | 'changeSince' | 'changeBetween' {
+  if (change.until < addDays(today, -1)) return 'changeBetween'
+  return change.full ? 'changeMonth' : 'changeSince'
 }
 
 export function inRange(snapshots: Snapshot[], range: Range, today: string): Snapshot[] {

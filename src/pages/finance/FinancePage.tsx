@@ -22,6 +22,7 @@ import {
 } from '../../lib/finance/db'
 import {
   changeOver,
+  changeWording,
   inRange,
   isStale,
   type Range,
@@ -44,6 +45,7 @@ import { formatMoment } from './when'
  */
 
 const RANGES: Range[] = ['month', 'year', 'all']
+const CLOCK_MS = 5 * 60 * 1000
 
 interface Place {
   account: FinanceAccount
@@ -81,6 +83,19 @@ export default function FinancePage() {
 
   useEffect(() => {
     void load()
+
+    // A tab left open would go on showing an old total as if it were
+    // today's: coming back to it reloads, and while it stays in view
+    // the clock moves on, so the figure is marked once it is too old.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    const clock = setInterval(() => setNow(new Date()), CLOCK_MS)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(clock)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [load])
 
   async function refresh() {
@@ -103,7 +118,7 @@ export default function FinancePage() {
   const snapshots = main?.snapshots ?? []
   const latest = snapshots[snapshots.length - 1]
   const today = todayIso(now)
-  const change = changeOver(snapshots, today)
+  const change = changeOver(snapshots)
   const visible = inRange(snapshots, range, today)
 
   return (
@@ -189,11 +204,12 @@ export default function FinancePage() {
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {change
-                ? t(change.full ? 'finance.changeMonth' : 'finance.changeSince', {
+                ? t(`finance.${changeWording(change, today)}`, {
                     amount: formatMoney(change.amount, main.account.currency, locale, {
                       signDisplay: 'exceptZero',
                     }),
                     day: formatDateOnly(change.since, locale),
+                    until: formatDateOnly(change.until, locale),
                   })
                 : t('finance.historyStarts', { day: formatDateOnly(latest.day, locale) })}
             </Typography>

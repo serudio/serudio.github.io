@@ -105,6 +105,10 @@ Deno.test('a real zero is allowed', () => {
 Deno.test('each refusal has its own reason', () => {
   const cases: [number, number | null, SyncErrorCode | null][] = [
     [403, null, 'location_refused'],
+    [403, 10010, 'key_rejected'],
+    [401, null, 'key_rejected'],
+    [401, 33004, 'key_expired'],
+    [401, 0, 'key_rejected'],
     [200, 10024, 'location_refused'],
     [200, 33004, 'key_expired'],
     [200, 10003, 'key_rejected'],
@@ -159,4 +163,14 @@ Deno.test('a refusal page that is not JSON still gets its reason', async () => {
 Deno.test('an OK reply that is not JSON is a bad reply', async () => {
   const { fetcher } = fakeBybit(new Response('<html></html>', { status: 200 }))
   await assert.rejects(readBybit(credentials, fetcher), hasCode('bad_reply'))
+})
+
+Deno.test('a refusal that names its reason is believed over its status', async () => {
+  const { fetcher } = fakeBybit(reply({}, 33004, 401))
+  await assert.rejects(readBybit(credentials, fetcher), hasCode('key_expired'))
+})
+
+Deno.test('a bare 401 is about the key, not an outage', async () => {
+  const { fetcher } = fakeBybit(new Response('', { status: 401 }))
+  await assert.rejects(readBybit(credentials, fetcher), hasCode('key_rejected'))
 })

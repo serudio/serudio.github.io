@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   changeOver,
+  changeWording,
   inRange,
   isStale,
   keyDaysLeft,
@@ -12,26 +13,37 @@ import {
 const at = (day: string, amount = 1): Snapshot => ({ day, amount, parts: [], takenAt: `${day}T05:00:00Z` })
 const days = (snapshots: Snapshot[]) => snapshots.map((snapshot) => snapshot.day)
 
-Deno.test('the change is measured from the last figure on or before 30 days ago', () => {
-  const history = [at('2026-11-20', 90), at('2026-11-28', 100), at('2026-12-05', 120), at('2026-12-31', 150)]
-  assert.deepEqual(changeOver(history, '2026-12-31'), { amount: 50, since: '2026-11-28', full: true })
+Deno.test('the change is measured back 30 days from the latest figure', () => {
+  const history = [at('2026-11-20', 90), at('2026-12-01', 100), at('2026-12-05', 120), at('2026-12-31', 150)]
+  assert.deepEqual(changeOver(history), { amount: 50, since: '2026-12-01', until: '2026-12-31', full: true })
 })
 
-Deno.test('a figure from exactly 30 days ago counts', () => {
-  assert.equal(changeOver([at('2026-12-01', 100), at('2026-12-31', 150)], '2026-12-31')?.full, true)
+Deno.test('a baseline up to three days early still counts as 30 days, four does not', () => {
+  assert.equal(changeOver([at('2026-11-28', 100), at('2026-12-31', 150)])?.full, true)
+  assert.equal(changeOver([at('2026-11-27', 100), at('2026-12-31', 150)])?.full, false)
+})
+
+Deno.test('a change across a long gap is not called 30 days', () => {
+  assert.deepEqual(changeOver([at('2026-09-01', 1000), at('2026-12-15', 5000)]), {
+    amount: 4000, since: '2026-09-01', until: '2026-12-15', full: false,
+  })
+})
+
+Deno.test('a history that stopped says when it stopped', () => {
+  assert.deepEqual(changeOver([at('2026-11-15', 1000), at('2026-11-25', 5000)]), {
+    amount: 4000, since: '2026-11-15', until: '2026-11-25', full: false,
+  })
 })
 
 Deno.test('a short history is measured from its first day, and says so', () => {
-  assert.deepEqual(changeOver([at('2026-12-20', 100), at('2026-12-31', 130)], '2026-12-31'), {
-    amount: 30, since: '2026-12-20', full: false,
+  assert.deepEqual(changeOver([at('2026-12-20', 100), at('2026-12-31', 130)]), {
+    amount: 30, since: '2026-12-20', until: '2026-12-31', full: false,
   })
 })
 
 Deno.test('one figure, or none, is no change to speak of', () => {
-  assert.equal(changeOver([], '2026-12-31'), null)
-  assert.equal(changeOver([at('2026-12-31')], '2026-12-31'), null)
-  // The only figure is also the latest, however old it is.
-  assert.equal(changeOver([at('2026-10-01')], '2026-12-31'), null)
+  assert.equal(changeOver([]), null)
+  assert.equal(changeOver([at('2026-12-31')]), null)
 })
 
 Deno.test('a missing day breaks the line, a new year does not', () => {
@@ -82,4 +94,13 @@ Deno.test('history longer than one page is read to the end, in order', async () 
   rows.length = 1000
   assert.equal((await loadPages(page, 1000)).length, 1000)
   assert.equal(calls, 2)
+})
+
+Deno.test('"in 30 days" is only said of 30 days that end about now', () => {
+  const change = { amount: 1, since: '2026-11-15', until: '2026-12-14', full: true }
+  // Before the morning sync the latest figure is yesterday's.
+  assert.equal(changeWording(change, '2026-12-15'), 'changeMonth')
+  assert.equal(changeWording({ ...change, full: false }, '2026-12-15'), 'changeSince')
+  assert.equal(changeWording(change, '2026-12-16'), 'changeBetween')
+  assert.equal(changeWording({ ...change, full: false }, '2026-12-16'), 'changeBetween')
 })

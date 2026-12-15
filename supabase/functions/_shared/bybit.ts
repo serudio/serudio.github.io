@@ -108,13 +108,26 @@ export function parseOverview(result: unknown): { total: string; parts: Part[] }
   }
 }
 
-/** See https://bybit-exchange.github.io/docs/v5/error for the codes. */
+/**
+ * See https://bybit-exchange.github.io/docs/v5/error for the codes.
+ *
+ * A code Bybit names is believed over the HTTP status, which is vaguer.
+ */
 export function errorFor(httpStatus: number, retCode: number | null): SyncErrorCode | null {
-  if (httpStatus === 403 || retCode === 10024) return 'location_refused'
-  if (httpStatus !== 200) return 'provider_unavailable'
   if (retCode === 33004) return 'key_expired'
   if (retCode !== null && [10003, 10004, 10005, 10010].includes(retCode)) return 'key_rejected'
-  return retCode === 0 ? null : 'provider_unavailable'
+  if (retCode === 10024 || httpStatus === 403) return 'location_refused'
+  if (httpStatus === 401) return 'key_rejected'
+  return httpStatus === 200 && retCode === 0 ? null : 'provider_unavailable'
+}
+
+/** Null for anything that is not JSON: a refusal is often an HTML page. */
+function parseBody(text: string): Record<string, unknown> | null {
+  try {
+    return asRecord(JSON.parse(text))
+  } catch {
+    return null
+  }
 }
 
 async function get(
@@ -144,22 +157,13 @@ async function get(
     throw new SyncError('provider_unavailable')
   }
 
-  // A refusal is often an HTML page, so the status is judged before the body.
-  if (response.status !== 200) {
-    throw new SyncError(errorFor(response.status, null) ?? 'provider_unavailable')
-  }
+  const body = parseBody(text)
+  const retCode = typeof body?.retCode === 'number' ? body.retCode : null
+  if (response.status === 200 && retCode === null) throw new SyncError('bad_reply')
 
-  let body: Record<string, unknown>
-  try {
-    body = asRecord(JSON.parse(text))
-  } catch {
-    throw new SyncError('bad_reply')
-  }
-  if (typeof body.retCode !== 'number') throw new SyncError('bad_reply')
-
-  const code = errorFor(response.status, body.retCode)
+  const code = errorFor(response.status, retCode)
   if (code) throw new SyncError(code)
-  return body.result
+  return body?.result
 }
 
 export async function readBybit(

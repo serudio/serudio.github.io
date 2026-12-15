@@ -36,7 +36,7 @@ function client(key: string, headers: Record<string, string> = {}): SupabaseClie
 /** Asks the database, so "who is the owner" has one definition. */
 async function isOwner(authorization: string): Promise<boolean> {
   const key = projectKey('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEYS')
-  const { data, error } = await client(key, { Authorization: authorization }).rpc('is_admin')
+  const { data, error } = await client(key, { Authorization: authorization }).rpc('is_owner')
   return !error && data === true
 }
 
