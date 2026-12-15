@@ -36,9 +36,14 @@ export interface Part {
   name: string
   /** A decimal string: a float would round a stored amount. */
   amount: string
+  /** Only when it is not the account's own. */
+  currency?: string
+  /** What sort of thing it is, where the name alone does not say. */
+  kind?: 'card' | 'fop' | 'jar'
 }
 
-export interface BybitBalance {
+/** What any provider's reader gives back. */
+export interface Balance {
   total: string
   parts: Part[]
   keyExpiresAt: string | null
@@ -171,7 +176,7 @@ export async function readBybit(
   credentials: Credentials,
   fetcher: typeof fetch = fetch,
   now: () => number = Date.now,
-): Promise<BybitBalance> {
+): Promise<Balance> {
   const { keyExpiresAt } = parseKeyInfo(
     await get(credentials, '/v5/user/query-api', '', fetcher, now),
   )

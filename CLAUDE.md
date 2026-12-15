@@ -174,6 +174,10 @@ domain move.
 - Totals are in dollars, with hryvnias smaller beside them, at the National Bank's rate for each day, saved
   in `finance_rates` by the same sync. `src/lib/finance/total.ts` adds it
   up and shows no total at all when a rate is missing.
+- monobank (migration 0030) is one place in hryvnia whose parts carry their
+  own currency. Its balances count the credit limit in, so the reader takes
+  it off. It answers once a minute. Names, card numbers and IBANs in its
+  reply are never saved. Without `MONOBANK_TOKEN` it is skipped quietly.
 - **Providers are read-only.** The function sends only GETs and refuses a
   Bybit key that can do more than read. Any provider added later must hold
   to the same rule.
@@ -181,7 +185,7 @@ domain move.
   entered by the owner. They never belong in this repo, in `.env`, in a
   table or in a log. The Bybit key lasts about three months; to renew it,
   create a new read-only key and replace `BYBIT_API_KEY` and
-  `BYBIT_API_SECRET` there.
+  `BYBIT_API_SECRET` there. monobank's is `MONOBANK_TOKEN`.
 - `FINANCE_SYNC_SECRET` (Edge Function secret) and `finance_sync_secret`
   (Vault) hold the same value: the schedule uses it to identify itself.
 - The region is pinned to `eu-central-1` because Bybit refuses some

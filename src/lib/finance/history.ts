@@ -5,11 +5,19 @@ import { addDays } from '../formatDate.ts'
  * can be tested without one. Snapshots are always oldest first.
  */
 
+export interface Part {
+  name: string
+  amount: number
+  /** Only when it is not the place's own. */
+  currency?: string
+  kind?: 'card' | 'fop' | 'jar'
+}
+
 export interface Snapshot {
   /** A DATE, "2026-12-15": the day in Kyiv. */
   day: string
   amount: number
-  parts: { name: string; amount: number }[]
+  parts: Part[]
   takenAt: string
 }
 

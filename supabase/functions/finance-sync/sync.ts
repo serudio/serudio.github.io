@@ -1,4 +1,4 @@
-import { SyncError, type BybitBalance, type Part, type SyncErrorCode } from '../_shared/bybit.ts'
+import { SyncError, type Balance, type Part, type SyncErrorCode } from '../_shared/bybit.ts'
 
 export interface Store {
   recordAttempt(at: string): Promise<void>
@@ -28,15 +28,22 @@ export function kyivDay(at: Date): string {
   return kyivDate.format(at)
 }
 
+/** monobank answers once a minute; the rest is room for clocks to differ. */
+const COOLDOWN_MS = 65_000
+
+export function isTooSoon(lastAttemptAt: string | null, now: Date): boolean {
+  return lastAttemptAt !== null && now.getTime() - Date.parse(lastAttemptAt) < COOLDOWN_MS
+}
+
 export async function runSync(
   store: Store,
-  read: () => Promise<BybitBalance>,
+  read: () => Promise<Balance>,
   now: () => Date = () => new Date(),
 ): Promise<SyncResult> {
   const at = now()
   await store.recordAttempt(at.toISOString())
 
-  let balance: BybitBalance
+  let balance: Balance
   try {
     balance = await read()
   } catch (error) {

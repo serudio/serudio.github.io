@@ -641,7 +641,17 @@
     "parts": {
       "trading": "Trading",
       "funding": "Funding",
-      "earn": "Earn"
+      "earn": "Earn",
+      "fop": "ФОП account",
+      "jar": "Jar “{{name}}”",
+      "cards": {
+        "black": "Black card",
+        "white": "White card",
+        "platinum": "Platinum card",
+        "iron": "Iron card",
+        "yellow": "Yellow card",
+        "eAid": "єПідтримка card"
+      }
     },
     "errors": {
       "not_configured": "The keys are not set in Supabase.",

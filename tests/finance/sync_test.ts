@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { SyncError, type BybitBalance, type SyncErrorCode } from '../../supabase/functions/_shared/bybit.ts'
+import { SyncError, type Balance, type SyncErrorCode } from '../../supabase/functions/_shared/bybit.ts'
 import { isAllowed } from '../../supabase/functions/finance-sync/caller.ts'
 import { kyivDay, runSync, type Store } from '../../supabase/functions/finance-sync/sync.ts'
 
-const balance: BybitBalance = {
+const balance: Balance = {
   total: '12.34',
   parts: [{ name: 'earn', amount: '12.34' }],
   keyExpiresAt: '2027-03-01T00:00:00Z',

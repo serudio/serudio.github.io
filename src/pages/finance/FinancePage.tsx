@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -99,11 +99,18 @@ export default function FinancePage() {
   // Moved along with each load, so ages are measured from then.
   const [now, setNow] = useState(() => new Date())
 
+  // Loads can overlap, and a slow old one must not undo a newer one.
+  const latestLoad = useRef(0)
+
   const load = useCallback(async () => {
+    const mine = ++latestLoad.current
     try {
-      setFinances(await loadFinances())
+      const loaded = await loadFinances()
+      if (mine !== latestLoad.current) return
+      setFinances(loaded)
       setLoadFailed(false)
     } catch {
+      if (mine !== latestLoad.current) return
       setLoadFailed(true)
     }
     setNow(new Date())

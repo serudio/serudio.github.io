@@ -7,8 +7,8 @@ import Typography from '@mui/material/Typography'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { FinanceAccount } from '../../lib/finance/db'
 import { earnedSummary, type Earning } from '../../lib/finance/earnings'
-import { keyDaysLeft, type Snapshot } from '../../lib/finance/history'
-import { rateOn, type Rate } from '../../lib/finance/total'
+import { keyDaysLeft, type Part, type Snapshot } from '../../lib/finance/history'
+import { rateOn, totalHistory, type Rate } from '../../lib/finance/total'
 import { formatMoney } from './money'
 import RowTotal from './RowTotal'
 import { formatDateOnly } from '../../lib/formatDate'
@@ -19,6 +19,7 @@ const KEY_WARNING_DAYS = 14
 /** Payouts are daily, so a gap this long means they stopped or were missed. */
 const PAYOUT_LATE_MS = 3 * 24 * 60 * 60 * 1000
 const KNOWN_PARTS = ['trading', 'funding', 'earn']
+const KNOWN_CARDS = ['black', 'white', 'platinum', 'iron', 'yellow', 'eAid']
 
 /** One place money is kept: its balance, opening to what that is made of. */
 export default function PlaceRow({
@@ -40,8 +41,14 @@ export default function PlaceRow({
   const daysLeft = keyDaysLeft(account.keyExpiresAt, now)
   const keyWarning = daysLeft !== null && daysLeft <= KEY_WARNING_DAYS
   const dollar = latest ? rateOn(rates, 'USD', latest.day) : null
+  const total = latest && totalHistory([{ currency: account.currency, snapshots: [latest] }], rates)?.[0]
+  const partLabel = ({ kind, name }: Part) => {
+    if (kind === 'jar') return t('finance.parts.jar', { name })
+    if (kind === 'fop') return t('finance.parts.fop')
+    if (kind === 'card') return KNOWN_CARDS.includes(name) ? t(`finance.parts.cards.${name}`) : name
+    return KNOWN_PARTS.includes(name) ? t(`finance.parts.${name}`) : name
+  }
   const earned = earnedSummary(earnings, now)
-  const money = (amount: number) => formatMoney(amount, account.currency, locale)
 
   return (
     <Accordion
@@ -66,19 +73,25 @@ export default function PlaceRow({
             )}
           </Box>
           <RowTotal
-            usd={latest?.amount}
-            uah={latest && dollar !== null ? latest.amount * dollar : null}
+            usd={total?.amount}
+            uah={total && dollar !== null ? total.amount * dollar : null}
             locale={locale}
           />
         </Box>
       </AccordionSummary>
       <AccordionDetails>
-        {latest?.parts.map((part) => (
-          <Box key={part.name} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.25 }}>
-            <Typography variant="body2" color="text.secondary">
-              {KNOWN_PARTS.includes(part.name) ? t(`finance.parts.${part.name}`) : part.name}
+        {latest?.parts.map((part, index) => (
+          // By position: two cards of one type have nothing else apart.
+          <Box
+            key={index}
+            sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, py: 0.25 }}
+          >
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              {partLabel(part)}
             </Typography>
-            <Typography variant="body2">{money(part.amount)}</Typography>
+            <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+              {formatMoney(part.amount, part.currency ?? account.currency, locale)}
+            </Typography>
           </Box>
         ))}
         {earned && (

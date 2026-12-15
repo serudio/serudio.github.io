@@ -1,7 +1,7 @@
 import { FunctionRegion } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
 import type { Earning } from './earnings'
-import { loadPages, type Snapshot } from './history'
+import { loadPages, type Part, type Snapshot } from './history'
 import type { Sale } from './sales'
 import type { Rate } from './total'
 
@@ -81,8 +81,8 @@ export function getSnapshots(accountId: string): Promise<Snapshot[]> {
     return (data ?? []).map((row) => ({
       day: row.day as string,
       amount: Number(row.amount),
-      parts: (row.parts as { name: string; amount: string }[]).map((part) => ({
-        name: part.name,
+      parts: (row.parts as (Omit<Part, 'amount'> & { amount: string })[]).map((part) => ({
+        ...part,
         amount: Number(part.amount),
       })),
       takenAt: row.taken_at as string,

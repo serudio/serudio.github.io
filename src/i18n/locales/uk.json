@@ -653,7 +653,17 @@
     "parts": {
       "trading": "Торгівля",
       "funding": "Фінансування",
-      "earn": "Earn"
+      "earn": "Earn",
+      "fop": "Рахунок ФОП",
+      "jar": "Банка «{{name}}»",
+      "cards": {
+        "black": "Чорна картка",
+        "white": "Біла картка",
+        "platinum": "Картка Platinum",
+        "iron": "Картка Iron",
+        "yellow": "Жовта картка",
+        "eAid": "Картка єПідтримка"
+      }
     },
     "errors": {
       "not_configured": "У Supabase не задано ключі.",

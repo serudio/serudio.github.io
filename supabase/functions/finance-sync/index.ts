@@ -1,13 +1,15 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { readBybit, SyncError, type Credentials } from '../_shared/bybit.ts'
 import { readPayouts } from '../_shared/bybitEarn.ts'
+import { readMonobank } from '../_shared/monobank.ts'
 import { readRates } from '../_shared/nbu.ts'
 import { isAllowed } from './caller.ts'
-import { kyivDay, runSync, type Store } from './sync.ts'
+import { isTooSoon, kyivDay, runSync, type Store, type SyncResult } from './sync.ts'
 
 /**
- * Reads the Bybit balance, what Earn has paid out and the day's exchange
- * rates, and saves them.
+ * Reads the Bybit and monobank balances, what Earn has paid out and the
+ * day's exchange rates, and saves them. Each on its own: one failing
+ * does not keep the others from being saved.
  *
  * Called by the daily schedule (migration 0026) and by the Refresh
  * button on /finance. The reply is a status and nothing more: the page
@@ -102,12 +104,12 @@ function bybitCredentials(): Credentials {
   return { key, secret }
 }
 
-function bybitStore(database: SupabaseClient): Store {
+function storeFor(database: SupabaseClient, slug: string): Store {
   async function updateAccount(values: Record<string, unknown>): Promise<string> {
     const { data, error } = await database
       .from('finance_accounts')
       .update(values)
-      .eq('slug', 'bybit')
+      .eq('slug', slug)
       .select('id')
       .single()
     if (error) throw error
@@ -122,7 +124,7 @@ function bybitStore(database: SupabaseClient): Store {
       const { data, error } = await database
         .from('finance_accounts')
         .select('id')
-        .eq('slug', 'bybit')
+        .eq('slug', slug)
         .single()
       if (error) throw error
 
@@ -144,6 +146,31 @@ function bybitStore(database: SupabaseClient): Store {
   }
 }
 
+async function syncBybit(database: SupabaseClient): Promise<SyncResult> {
+  // Async, so that a missing key is a failed read and not a crash.
+  const result = await runSync(storeFor(database, 'bybit'), async () => await readBybit(bybitCredentials()))
+  // Only now: a good result is what says the key is read-only.
+  if (result.status === 'ok') await saveEarnings(database, bybitCredentials())
+  return result
+}
+
+async function syncMonobank(database: SupabaseClient): Promise<SyncResult> {
+  // Not an error: the place waits, empty, until the owner adds the token.
+  const token = Deno.env.get('MONOBANK_TOKEN')?.trim()
+  if (!token) return { status: 'ok' }
+
+  const { data, error } = await database
+    .from('finance_accounts')
+    .select('last_attempt_at, last_error')
+    .eq('slug', 'monobank')
+    .single()
+  if (error) throw error
+  if (isTooSoon(data.last_attempt_at, new Date())) {
+    return data.last_error ? { status: 'error', code: data.last_error } : { status: 'ok' }
+  }
+  return runSync(storeFor(database, 'monobank'), () => readMonobank(token, kyivDay(new Date())))
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: CORS })
@@ -154,12 +181,15 @@ Deno.serve(async (request) => {
     }
 
     const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
-    const rates = saveRates(database)
-    // Async, so that a missing key is a failed read and not a crash.
-    const result = await runSync(bybitStore(database), async () => await readBybit(bybitCredentials()))
-    // Only now: a good result is what says the key is read-only.
-    if (result.status === 'ok') await saveEarnings(database, bybitCredentials())
-    await rates
+    // Settled, so that one place's trouble never cuts another's short.
+    const [bybit, monobank] = await Promise.allSettled([
+      syncBybit(database),
+      syncMonobank(database),
+      saveRates(database),
+    ])
+    if (bybit.status === 'rejected') throw bybit.reason
+    if (monobank.status === 'rejected') throw monobank.reason
+    const result = bybit.value.status === 'error' ? bybit.value : monobank.value
     return Response.json(result, { headers: CORS })
   } catch {
     console.error('finance-sync: the database could not be reached or written')
