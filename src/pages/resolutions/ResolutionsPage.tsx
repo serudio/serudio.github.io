@@ -177,8 +177,14 @@ export default function ResolutionsPage() {
       celebrate(row, [...row.marks, mark])
     })
 
-  const setProgress = (row: (typeof rows)[number], total: number) =>
+  const setProgress = (row: (typeof rows)[number], total: number, target: number) =>
     run(async () => {
+      let resolution = row.resolution
+      if (target !== resolution.target) {
+        const saved = await updateResolution(resolution.id, { ...resolution, target })
+        resolution = saved
+        setResolutions((previous) => previous.map((each) => (each.id === saved.id ? saved : each)))
+      }
       const { drop, add: step } = adjustTo(row.marks, total, stepDay)
       let own = row.marks
       if (drop.length > 0) {
@@ -192,7 +198,7 @@ export default function ResolutionsPage() {
         setMarks((previous) => [...previous, mark])
       }
       setSetting(null)
-      celebrate(row, own)
+      celebrate({ ...row, resolution }, own)
     })
 
   const undo = (own: Mark[]) =>
@@ -458,7 +464,7 @@ export default function ResolutionsPage() {
             resolution={settingRow.resolution}
             sum={settingRow.standing.sum}
             busy={busy}
-            onSave={(total) => void setProgress(settingRow, total)}
+            onSave={(total, target) => void setProgress(settingRow, total, target)}
             onClose={() => setSetting(null)}
           />
         )}

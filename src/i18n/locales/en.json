@@ -327,7 +327,9 @@
     "earlier": "Fill in {{year}}",
     "kept": "Kept",
     "setProgress": "Set progress",
-    "progressTotal": "Done so far, out of {{target}}"
+    "progressDone": "Done so far",
+    "progressOf": "Out of",
+    "useNumbers": "Enter actual numbers"
   },
   "todo": {
     "title": "100 todo",
