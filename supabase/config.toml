@@ -1,10 +1,6 @@
 project_id = "serudio-github-io"
 
-# Both functions decide for themselves who may call them: the daily
-# schedule has no user session to present, so the platform's own check
-# would turn it away.
-[functions.finance-probe]
-verify_jwt = false
-
+# Decides for itself who may call it: the daily schedule has no user
+# session to present, so the platform's own check would turn it away.
 [functions.finance-sync]
 verify_jwt = false
