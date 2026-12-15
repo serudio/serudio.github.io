@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
+import { useDeclarePageChrome } from '../../components/pageChrome'
 import { formatDateOnly, todayIso } from '../../lib/formatDate'
 import {
   MANUAL_PLACES,
@@ -90,6 +91,7 @@ async function loadFinances(): Promise<Finances> {
 export default function FinancePage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
+  useDeclarePageChrome({ width: false })
 
   const [finances, setFinances] = useState<Finances | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -172,7 +174,7 @@ export default function FinancePage() {
   const rateDay = rates.filter(({ day }) => day <= today).pop()?.day
 
   return (
-    <Container maxWidth="sm" disableGutters>
+    <Container maxWidth={false} disableGutters>
       <Seo
         title={t('finance.seoTitle')}
         description={t('finance.seoDescription')}
@@ -302,28 +304,42 @@ export default function FinancePage() {
           </>
         )}
 
-        {synced.map(({ account, snapshots, earnings }) => (
-          <PlaceRow
-            key={account.id}
-            account={account}
-            latest={snapshots[snapshots.length - 1]}
-            earnings={earnings}
-            rates={rates}
-            now={now}
-            locale={locale}
-          />
-        ))}
-        {manual.map((entry) => (
-          <ManualRow
-            key={entry.place}
-            place={entry.place}
-            places={entry.places}
-            rates={rates}
-            now={now}
-            locale={locale}
-            onSaved={load}
-          />
-        ))}
+        <Box
+          sx={{
+            display: 'grid',
+            columnGap: 2,
+            // So that opening one place does not stretch its neighbours.
+            alignItems: 'start',
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              lg: 'repeat(2, minmax(0, 1fr))',
+              xl: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          {synced.map(({ account, snapshots, earnings }) => (
+            <PlaceRow
+              key={account.id}
+              account={account}
+              latest={snapshots[snapshots.length - 1]}
+              earnings={earnings}
+              rates={rates}
+              now={now}
+              locale={locale}
+            />
+          ))}
+          {manual.map((entry) => (
+            <ManualRow
+              key={entry.place}
+              place={entry.place}
+              places={entry.places}
+              rates={rates}
+              now={now}
+              locale={locale}
+              onSaved={load}
+            />
+          ))}
+        </Box>
 
         {finances && (
           <SalesRow sales={finances.sales} rates={rates} now={now} locale={locale} onSaved={load} />

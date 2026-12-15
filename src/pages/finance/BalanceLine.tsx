@@ -8,6 +8,9 @@ import { segments, type DayAmount } from '../../lib/finance/history'
 import { formatMoney } from './money'
 
 const HEIGHT = 160
+/** Taller where it is wide, or the line would look flat. */
+const WIDE_HEIGHT = 240
+const WIDE = 600
 /** Room for the markers, which would otherwise be cut off at the edges. */
 const INSET = 8
 
@@ -36,6 +39,7 @@ export default function BalanceLine({
   const frame = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
+  const height = width < WIDE ? HEIGHT : WIDE_HEIGHT
 
   // Drawn at its real size rather than scaled from a viewBox, which
   // would stretch the line's weight along with the page.
@@ -61,8 +65,8 @@ export default function BalanceLine({
       : INSET + ((dayNumber(snapshot.day) - firstDay) / span) * (width - INSET * 2)
   const y = (snapshot: DayAmount) =>
     high === low
-      ? HEIGHT / 2
-      : INSET + ((high - snapshot.amount) / (high - low)) * (HEIGHT - INSET * 2)
+      ? height / 2
+      : INSET + ((high - snapshot.amount) / (high - low)) * (height - INSET * 2)
 
   const money = (amount: number) =>
     formatMoney(amount, currency, locale, { maximumFractionDigits: 0 })
@@ -121,7 +125,7 @@ export default function BalanceLine({
         onBlur={() => setPicked(null)}
         onKeyDown={step}
         sx={{
-          height: HEIGHT,
+          height,
           // A sideways drag reads the chart; an upright one still scrolls.
           touchAction: 'pan-y',
           borderRadius: 1,
@@ -129,8 +133,8 @@ export default function BalanceLine({
         }}
       >
         {width > 0 && (
-          <svg width={width} height={HEIGHT} aria-hidden style={{ display: 'block' }}>
-            {[INSET, HEIGHT - INSET].map((line) => (
+          <svg width={width} height={height} aria-hidden style={{ display: 'block' }}>
+            {[INSET, height - INSET].map((line) => (
               <line key={line} x1={0} x2={width} y1={line} y2={line} stroke={palette.divider} />
             ))}
             {segments(snapshots).map((run) =>
@@ -160,7 +164,7 @@ export default function BalanceLine({
                   x1={x(shown)}
                   x2={x(shown)}
                   y1={0}
-                  y2={HEIGHT}
+                  y2={height}
                   stroke={palette.text.secondary}
                 />
                 <circle

@@ -22,8 +22,11 @@ export interface BackLink {
 
 export interface PageChrome {
   back: BackLink | null
-  /** Matches the page's own Container, so the header lines up with it. */
-  width: Breakpoint
+  /**
+   * Matches the page's own Container, so the header lines up with it.
+   * False is the full width of the window.
+   */
+  width: Breakpoint | false
 }
 
 export const DEFAULT_CHROME: PageChrome = { back: null, width: 'sm' }
@@ -46,7 +49,7 @@ export function usePageChrome(): PageChrome {
 export function useDeclarePageChrome(options: {
   backTo?: string
   backLabel?: string
-  width?: Breakpoint
+  width?: Breakpoint | false
 }) {
   const { backTo, backLabel, width = 'sm' } = options
   const setChrome = useContext(SetPageChromeContext)
