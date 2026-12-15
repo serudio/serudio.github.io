@@ -542,5 +542,49 @@
       "save": "Save",
       "saving": "Saving…"
     }
+  },
+  "finance": {
+    "title": "All I have",
+    "menu": "Finance",
+    "seoTitle": "Finance",
+    "seoDescription": "A private summary of balances and how they change.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "retry": "Try again",
+    "loadError": "Could not load your balances.",
+    "refreshError": "Could not reach the sync. Try again in a minute.",
+    "empty": "No balance has arrived yet. Press Refresh, or wait for the morning sync.",
+    "emptyRange": "No balances saved in this period.",
+    "changeMonth": "{{amount}} in 30 days",
+    "changeSince": "{{amount}} since {{day}}",
+    "historyStarts": "History starts on {{day}}.",
+    "range": "Period",
+    "ranges": {
+      "month": "Month",
+      "year": "Year",
+      "all": "All"
+    },
+    "chartSummary": "Balance from {{from}} to {{to}}: started at {{start}}, ended at {{end}}, lowest {{low}}, highest {{high}}.",
+    "updated": "Updated {{when}}",
+    "neverUpdated": "Not updated yet",
+    "stale": "This balance is out of date.",
+    "syncFailed": "{{name}} could not be updated.",
+    "showingFrom": "Showing the balance from {{when}}.",
+    "keyExpires_one": "Key expires in {{count}} day",
+    "keyExpires_other": "Key expires in {{count}} days",
+    "parts": {
+      "trading": "Trading",
+      "funding": "Funding",
+      "earn": "Earn"
+    },
+    "errors": {
+      "not_configured": "The keys are not set in Supabase.",
+      "key_expired": "The key has expired. Create a new read-only one.",
+      "key_rejected": "The key was not accepted.",
+      "key_not_read_only": "The key can do more than read, so it was not used. Create a read-only one.",
+      "location_refused": "Requests from this location were refused.",
+      "provider_unavailable": "The service did not respond.",
+      "bad_reply": "The reply could not be understood."
+    }
   }
 }

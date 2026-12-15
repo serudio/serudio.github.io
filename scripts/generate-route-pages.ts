@@ -217,6 +217,14 @@ const pages: RoutePage[] = [
     noIndex: true,
   },
   {
+    // Same as /goals: a real file so a typed or bookmarked URL answers
+    // 200, and noindex because only the owner can open the page.
+    route: '/finance',
+    title: translate('finance.seoTitle'),
+    description: translate('finance.seoDescription'),
+    noIndex: true,
+  },
+  {
     route: '/quotes',
     title: translate('quotes.title'),
     description: translate('quotes.seoDescription'),

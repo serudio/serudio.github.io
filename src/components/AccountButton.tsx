@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Avatar from '@mui/material/Avatar'
 import Divider from '@mui/material/Divider'
@@ -8,6 +9,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { useAuth } from '../auth/useAuth'
 
@@ -21,7 +23,7 @@ import { useAuth } from '../auth/useAuth'
  */
 export default function AccountButton() {
   const { t } = useTranslation()
-  const { session, email, signOut } = useAuth()
+  const { session, email, isAdmin, signOut } = useAuth()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
 
   if (!session) return null
@@ -66,6 +68,16 @@ export default function AccountButton() {
           {email}
         </Typography>
         <Divider />
+        {/* Here rather than on the home page: for anyone but the owner
+            it would be a link to a closed door. */}
+        {isAdmin && (
+          <MenuItem component={RouterLink} to="/finance" onClick={() => setAnchor(null)}>
+            <ListItemIcon>
+              <AccountBalanceWalletIcon fontSize="small" />
+            </ListItemIcon>
+            {t('finance.menu')}
+          </MenuItem>
+        )}
         <MenuItem
           onClick={() => {
             setAnchor(null)

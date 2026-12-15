@@ -10,6 +10,7 @@ import SignInPage from "./pages/SignInPage";
 import BooksPage from "./pages/books/BooksPage";
 import QuotesPage from "./pages/quotes/QuotesPage";
 import GoalsPage from "./pages/goals/GoalsPage";
+import FinancePage from "./pages/finance/FinancePage";
 import WorkoutsPage from "./pages/workouts/WorkoutsPage";
 import TodoPage from "./pages/todo/TodoPage";
 import TravelPage from "./pages/travel/TravelPage";
@@ -129,6 +130,16 @@ export default function App() {
           element={
             <RequireAuth>
               <TodoPage />
+            </RequireAuth>
+          }
+        />
+        {/* Finance is the owner's alone, not each visitor's own: admin
+            here, and is_admin() in the database (migration 0026). */}
+        <Route
+          path="/finance"
+          element={
+            <RequireAuth admin>
+              <FinancePage />
             </RequireAuth>
           }
         />

@@ -149,6 +149,31 @@ domain move.
 - Deleting a book sets `deleted_at` rather than dropping the row; the
   read policy hides trashed books from everyone but the admin.
 
+## Finance (/finance)
+
+- The owner's balances, for the owner only: `<RequireAuth admin>` on the
+  route and `is_admin()` in migration 0026. It is linked from the account
+  menu alone. Keep it off the home page, `homeLinks.ts` and the sitemap,
+  and never put an `<AdSlot>` on it.
+- Balances are written by the `finance-sync` Edge Function
+  (`supabase/functions/`), every morning through pg_cron and on Refresh.
+  No one can write them through the API.
+- **Providers are read-only.** The function sends only GETs and refuses a
+  Bybit key that can do more than read. Any provider added later must hold
+  to the same rule.
+- Providers' keys are Edge Function secrets in the Supabase dashboard,
+  entered by the owner. They never belong in this repo, in `.env`, in a
+  table or in a log. The Bybit key lasts about three months; to renew it,
+  create a new read-only key and replace `BYBIT_API_KEY` and
+  `BYBIT_API_SECRET` there.
+- `FINANCE_SYNC_SECRET` (Edge Function secret) and `finance_sync_secret`
+  (Vault) hold the same value: the schedule uses it to identify itself.
+- The region is pinned to `eu-central-1` because Bybit refuses some
+  countries, in `src/lib/finance/db.ts` and in the schedule.
+- CI deploys neither functions nor migrations. After changing the function:
+  `npx supabase functions deploy finance-sync --use-api --project-ref <ref>`.
+- Tests: `npm run test:finance` (needs Deno).
+
 ## Domain
 
 - Currently deployed at the default GitHub Pages user domain:
