@@ -13,6 +13,16 @@ export interface Snapshot {
   takenAt: string
 }
 
+/** The part of a snapshot that a history is measured and drawn from. */
+export type DayAmount = Pick<Snapshot, 'day' | 'amount'>
+
+export interface Change {
+  amount: number
+  since: string
+  until: string
+  full: boolean
+}
+
 export type Range = 'month' | 'year' | 'all'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -33,10 +43,7 @@ const PERIOD_TOLERANCE_DAYS = 3
  * history is too short or has a gap there: the change is then only
  * between the two days given.
  */
-export function changeOver(
-  snapshots: Snapshot[],
-  days = 30,
-): { amount: number; since: string; until: string; full: boolean } | null {
+export function changeOver(snapshots: DayAmount[], days = 30): Change | null {
   if (snapshots.length < 2) return null
 
   const latest = snapshots[snapshots.length - 1]
@@ -61,15 +68,15 @@ export function changeWording(
   return change.full ? 'changeMonth' : 'changeSince'
 }
 
-export function inRange(snapshots: Snapshot[], range: Range, today: string): Snapshot[] {
+export function inRange<T extends DayAmount>(snapshots: T[], range: Range, today: string): T[] {
   if (range === 'all') return snapshots
   const start = addDays(today, -RANGE_DAYS[range])
   return snapshots.filter((snapshot) => snapshot.day >= start)
 }
 
 /** Runs of consecutive days. A missed day is a gap, not a guess. */
-export function segments(snapshots: Snapshot[]): Snapshot[][] {
-  const runs: Snapshot[][] = []
+export function segments<T extends DayAmount>(snapshots: T[]): T[][] {
+  const runs: T[][] = []
   for (const snapshot of snapshots) {
     const run = runs[runs.length - 1]
     if (run && addDays(run[run.length - 1].day, 1) === snapshot.day) run.push(snapshot)

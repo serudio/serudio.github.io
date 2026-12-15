@@ -633,7 +633,7 @@
     "chartSummary": "Balance from {{from}} to {{to}}: started at {{start}}, ended at {{end}}, lowest {{low}}, highest {{high}}.",
     "updated": "Updated {{when}}",
     "neverUpdated": "Not updated yet",
-    "stale": "This balance is out of date.",
+    "stale": "{{name}} is out of date.",
     "syncFailed": "{{name}} could not be updated.",
     "showingFrom": "Showing the balance from {{when}}.",
     "keyExpires_one": "Key expires in {{count}} day",
@@ -651,6 +651,22 @@
       "location_refused": "The service refused the request: the location is blocked, or there were too many requests.",
       "provider_unavailable": "The service did not respond.",
       "bad_reply": "The reply could not be understood."
+    },
+    "noRate": "There is no exchange rate yet, so the total cannot be added up. Press Refresh.",
+    "rates": "National Bank rate for {{day}}: {{rates}}",
+    "today": "today",
+    "save": "Save",
+    "saving": "Saving…",
+    "manualChanged": "Changed {{day}}",
+    "manualEmpty": "Not entered yet",
+    "manualHint": "How much you have now in each currency.",
+    "manualInvalid": "Enter an amount like 1200 or 1200.50.",
+    "manualError": "Could not save. Your amounts are still here, so try again.",
+    "manual": {
+      "cash": "Cash",
+      "bank": "Bank accounts",
+      "deposits": "Deposits",
+      "bonds": "Bonds"
     }
   }
 }

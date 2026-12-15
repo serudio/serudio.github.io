@@ -4,7 +4,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { useTheme } from '@mui/material/styles'
 import { formatDateOnly } from '../../lib/formatDate'
-import { segments, type Snapshot } from '../../lib/finance/history'
+import { segments, type DayAmount } from '../../lib/finance/history'
 import { formatMoney } from './money'
 
 const HEIGHT = 160
@@ -27,7 +27,7 @@ export default function BalanceLine({
   locale,
 }: {
   /** Oldest first, at least one. */
-  snapshots: Snapshot[]
+  snapshots: DayAmount[]
   currency: string
   locale: string
 }) {
@@ -55,16 +55,17 @@ export default function BalanceLine({
 
   const firstDay = dayNumber(first.day)
   const span = dayNumber(last.day) - firstDay
-  const x = (snapshot: Snapshot) =>
+  const x = (snapshot: DayAmount) =>
     span === 0
       ? width / 2
       : INSET + ((dayNumber(snapshot.day) - firstDay) / span) * (width - INSET * 2)
-  const y = (snapshot: Snapshot) =>
+  const y = (snapshot: DayAmount) =>
     high === low
       ? HEIGHT / 2
       : INSET + ((high - snapshot.amount) / (high - low)) * (HEIGHT - INSET * 2)
 
-  const money = (amount: number) => formatMoney(amount, currency, locale)
+  const money = (amount: number) =>
+    formatMoney(amount, currency, locale, { maximumFractionDigits: 0 })
   // The range can shrink under a point that was picked in a longer one.
   const shown = picked === null ? null : snapshots[picked] ?? null
 

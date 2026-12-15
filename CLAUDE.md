@@ -163,7 +163,12 @@ domain move.
   added there too.
 - Balances are written by the `finance-sync` Edge Function
   (`supabase/functions/`), twice every morning through pg_cron and on Refresh.
-  No one can write them through the API.
+  No one can write them through the API, with one exception: cash,
+  bank accounts, deposits and bonds, which the owner types in (USD, EUR,
+  UAH) through `finance_set_amounts()` in migration 0028.
+- The total is in hryvnia, at the National Bank's rate for each day, saved
+  in `finance_rates` by the same sync. `src/lib/finance/total.ts` adds it
+  up and shows no total at all when a rate is missing.
 - **Providers are read-only.** The function sends only GETs and refuses a
   Bybit key that can do more than read. Any provider added later must hold
   to the same rule.

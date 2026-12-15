@@ -1,10 +1,11 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { readBybit, SyncError } from '../_shared/bybit.ts'
+import { readRates } from '../_shared/nbu.ts'
 import { isAllowed } from './caller.ts'
-import { runSync, type Store } from './sync.ts'
+import { kyivDay, runSync, type Store } from './sync.ts'
 
 /**
- * Reads the Bybit balance and saves it as today's.
+ * Reads the Bybit balance and the day's exchange rates, and saves both.
  *
  * Called by the daily schedule (migration 0026) and by the Refresh
  * button on /finance. The reply is a status and nothing more: the page
@@ -40,9 +41,22 @@ async function isOwner(authorization: string): Promise<boolean> {
   return !error && data === true
 }
 
-function bybitStore(): Store {
-  const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
+/**
+ * Today's rates. Failing is not worth failing the sync for: the page
+ * goes on with the last saved rate and shows which day it is from.
+ */
+async function saveRates(database: SupabaseClient): Promise<void> {
+  try {
+    const { error } = await database
+      .from('finance_rates')
+      .upsert(await readRates(kyivDay(new Date())))
+    if (error) throw error
+  } catch {
+    console.error("finance-sync: today's exchange rates could not be read or saved")
+  }
+}
 
+function bybitStore(database: SupabaseClient): Store {
   async function updateAccount(values: Record<string, unknown>): Promise<string> {
     const { data, error } = await database
       .from('finance_accounts')
@@ -93,12 +107,15 @@ Deno.serve(async (request) => {
       return new Response(null, { status: 401, headers: CORS })
     }
 
-    const result = await runSync(bybitStore(), () => {
+    const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
+    const rates = saveRates(database)
+    const result = await runSync(bybitStore(database), () => {
       const key = Deno.env.get('BYBIT_API_KEY')
       const secret = Deno.env.get('BYBIT_API_SECRET')
       if (!key || !secret) throw new SyncError('not_configured')
       return readBybit({ key, secret })
     })
+    await rates
     return Response.json(result, { headers: CORS })
   } catch {
     console.error('finance-sync: the database could not be reached or written')

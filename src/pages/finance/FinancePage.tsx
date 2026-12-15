@@ -15,20 +15,23 @@ import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
 import { formatDateOnly, todayIso } from '../../lib/formatDate'
 import {
+  MANUAL_PLACES,
   getAccounts,
+  getRates,
   getSnapshots,
   refreshFinance,
   type FinanceAccount,
 } from '../../lib/finance/db'
 import {
-  changeOver,
   changeWording,
   inRange,
   isStale,
   type Range,
   type Snapshot,
 } from '../../lib/finance/history'
+import { rateOn, totalChange, totalHistory, type Rate } from '../../lib/finance/total'
 import BalanceLine from './BalanceLine'
+import ManualRow from './ManualRow'
 import PlaceRow from './PlaceRow'
 import { formatMoney } from './money'
 import { formatMoment } from './when'
@@ -37,8 +40,9 @@ import { formatMoment } from './when'
  * Everything the owner has: a total, how it moves, and a line per place.
  *
  * Behind <RequireAuth admin>, and the database enforces the same thing
- * independently (migration 0026). The page only reads; balances are
- * written by the finance-sync function, each morning and on Refresh.
+ * independently (migrations 0026 to 0028). Balances are written by the
+ * finance-sync function, each morning and on Refresh; cash, bank
+ * accounts, deposits and bonds are typed in here. The total is in hryvnia, at each day's own rate.
  *
  * A figure is never shown without saying when it is from, because a
  * sync that quietly stopped would otherwise look like a calm month.
@@ -52,18 +56,27 @@ interface Place {
   snapshots: Snapshot[]
 }
 
-async function loadPlaces(): Promise<Place[]> {
-  const accounts = await getAccounts()
-  return Promise.all(
+interface Finances {
+  places: Place[]
+  rates: Rate[]
+}
+
+const TOTAL_CURRENCY = 'UAH'
+const WHOLE = { maximumFractionDigits: 0 }
+
+async function loadFinances(): Promise<Finances> {
+  const [accounts, rates] = await Promise.all([getAccounts(), getRates()])
+  const places = await Promise.all(
     accounts.map(async (account) => ({ account, snapshots: await getSnapshots(account.id) })),
   )
+  return { places, rates }
 }
 
 export default function FinancePage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
 
-  const [places, setPlaces] = useState<Place[] | null>(null)
+  const [finances, setFinances] = useState<Finances | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshFailed, setRefreshFailed] = useState(false)
@@ -73,7 +86,7 @@ export default function FinancePage() {
 
   const load = useCallback(async () => {
     try {
-      setPlaces(await loadPlaces())
+      setFinances(await loadFinances())
       setLoadFailed(false)
     } catch {
       setLoadFailed(true)
@@ -112,14 +125,29 @@ export default function FinancePage() {
     setRefreshing(false)
   }
 
-  // One place so far, so the total is its balance. Adding up places in
-  // different currencies arrives together with the second one.
-  const main = places?.[0]
-  const snapshots = main?.snapshots ?? []
-  const latest = snapshots[snapshots.length - 1]
+  const places = finances?.places ?? null
+  const rates = finances?.rates ?? []
+  const synced = places?.filter(({ account }) => account.kind === 'synced') ?? []
+  const manual = MANUAL_PLACES.map((place) => ({
+    place,
+    places:
+      places?.filter(
+        ({ account }) => account.kind === 'manual' && account.slug.startsWith(`${place}-`),
+      ) ?? [],
+  })).filter((entry) => entry.places.length > 0)
+
+  const holdings = (places ?? []).map(({ account, snapshots }) => ({
+    currency: account.currency,
+    snapshots,
+  }))
+  const history = totalHistory(holdings, rates)
+  const latest = history?.[history.length - 1]
+  const hasFigures = holdings.some(({ snapshots }) => snapshots.length > 0)
   const today = todayIso(now)
-  const change = changeOver(snapshots)
-  const visible = inRange(snapshots, range, today)
+  const change = totalChange(holdings, rates)
+  const visible = inRange(history ?? [], range, today)
+  const dollar = rateOn(rates, 'USD', today)
+  const rateDay = rates.filter(({ day }) => day <= today).pop()?.day
 
   return (
     <Container maxWidth="sm" disableGutters>
@@ -169,43 +197,48 @@ export default function FinancePage() {
           </Box>
         )}
 
-        {main?.account.lastError && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            {t('finance.syncFailed', { name: main.account.name })}{' '}
-            {t(`finance.errors.${main.account.lastError}`)}
-            {main.account.lastSuccessAt &&
-              ` ${t('finance.showingFrom', {
-                when: formatMoment(main.account.lastSuccessAt, now, locale),
-              })}`}
-          </Alert>
-        )}
-        {main && latest && !main.account.lastError && isStale(main.account.lastSuccessAt, now) && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            {t('finance.stale')}
-            {main.account.lastSuccessAt &&
-              ` ${t('finance.showingFrom', {
-                when: formatMoment(main.account.lastSuccessAt, now, locale),
-              })}`}
-          </Alert>
-        )}
+        {synced.map(({ account, snapshots }) => {
+          const { lastError, lastSuccessAt } = account
+          if (!lastError && !(snapshots.length > 0 && isStale(lastSuccessAt, now))) return null
+          return (
+            <Alert key={account.id} severity="warning" sx={{ mb: 2 }}>
+              {lastError
+                ? `${t('finance.syncFailed', { name: account.name })} ${t(`finance.errors.${lastError}`)}`
+                : t('finance.stale', { name: account.name })}
+              {lastSuccessAt &&
+                ` ${t('finance.showingFrom', { when: formatMoment(lastSuccessAt, now, locale) })}`}
+            </Alert>
+          )
+        })}
 
-        {places !== null && !latest && (
+        {places !== null && !hasFigures && (
           <Typography color="text.secondary" sx={{ mb: 2 }}>
             {t('finance.empty')}
           </Typography>
         )}
+        {hasFigures && history === null && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {t('finance.noRate')}
+          </Alert>
+        )}
 
-        {main && latest && (
+        {history && latest && (
           <>
             <Typography
               sx={{ fontSize: { xs: '2rem', sm: '2.5rem' }, fontWeight: 700, lineHeight: 1.2 }}
             >
-              {formatMoney(latest.amount, main.account.currency, locale)}
+              {formatMoney(latest.amount, TOTAL_CURRENCY, locale, WHOLE)}
+              {dollar !== null && (
+                <Typography component="span" color="text.secondary" sx={{ ml: 1 }}>
+                  ≈ {formatMoney(latest.amount / dollar, 'USD', locale, WHOLE)}
+                </Typography>
+              )}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
               {change
                 ? t(`finance.${changeWording(change, today)}`, {
-                    amount: formatMoney(change.amount, main.account.currency, locale, {
+                    amount: formatMoney(change.amount, TOTAL_CURRENCY, locale, {
+                      ...WHOLE,
                       signDisplay: 'exceptZero',
                     }),
                     day: formatDateOnly(change.since, locale),
@@ -214,7 +247,7 @@ export default function FinancePage() {
                 : t('finance.historyStarts', { day: formatDateOnly(latest.day, locale) })}
             </Typography>
 
-            {snapshots.length > 1 && (
+            {history.length > 1 && (
               <Box sx={{ mb: 3 }}>
                 <ToggleButtonGroup
                   exclusive
@@ -234,7 +267,7 @@ export default function FinancePage() {
                   <BalanceLine
                     key={range}
                     snapshots={visible}
-                    currency={main.account.currency}
+                    currency={TOTAL_CURRENCY}
                     locale={locale}
                   />
                 ) : (
@@ -247,15 +280,40 @@ export default function FinancePage() {
           </>
         )}
 
-        {places?.map(({ account, snapshots: history }) => (
+        {synced.map(({ account, snapshots }) => (
           <PlaceRow
             key={account.id}
             account={account}
-            latest={history[history.length - 1]}
+            latest={snapshots[snapshots.length - 1]}
             now={now}
             locale={locale}
           />
         ))}
+        {manual.map((entry) => (
+          <ManualRow
+            key={entry.place}
+            place={entry.place}
+            places={entry.places}
+            rates={rates}
+            now={now}
+            locale={locale}
+            onSaved={load}
+          />
+        ))}
+
+        {rateDay && (
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+            {t('finance.rates', {
+              day: formatDateOnly(rateDay, locale),
+              rates: ['USD', 'EUR']
+                .flatMap((currency) => {
+                  const rate = rateOn(rates, currency, today)
+                  return rate === null ? [] : [`${currency} ${rate.toLocaleString(locale, { maximumFractionDigits: 4 })}`]
+                })
+                .join(' · '),
+            })}
+          </Typography>
+        )}
 
         <Footer />
       </Paper>
