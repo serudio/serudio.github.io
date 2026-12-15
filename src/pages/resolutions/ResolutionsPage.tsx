@@ -20,6 +20,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
 import { todayIso } from '../../lib/formatDate'
+import { categoriesOf } from '../../lib/resolutions/categories'
 import {
   addMark,
   createResolution,
@@ -60,7 +61,7 @@ const IDEAS = [
   ['health', 1],
 ] as const
 
-const EMPTY: ResolutionInput = { title: '', why: null, target: 1 }
+const EMPTY: ResolutionInput = { title: '', why: null, target: 1, categories: [] }
 
 type Editing = { resolution: Resolution | null; initial: ResolutionInput } | null
 
@@ -75,6 +76,12 @@ export default function ResolutionsPage() {
   const asked = Number(params.get('year'))
   const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2200 ? asked : thisYear
 
+  const openYear = (next: number) => {
+    setParams(next === thisYear ? {} : { year: String(next) })
+    // The chips are at the foot of the page; the year starts at the top.
+    window.scrollTo({ top: 0 })
+  }
+
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [marks, setMarks] = useState<Mark[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -83,6 +90,8 @@ export default function ResolutionsPage() {
   const [editing, setEditing] = useState<Editing>(null)
   const [setting, setSetting] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Resolution | null>(null)
+  const [wanted, setWanted] = useState<string[]>([])
+  const [status, setStatus] = useState<'open' | 'kept' | null>(null)
   const [cheer, setCheer] = useState<string | null>(null)
 
   const fail = useCallback(
@@ -137,6 +146,17 @@ export default function ResolutionsPage() {
     .filter((row) => row.resolution.year === year)
     .sort((a, b) => Number(a.standing.kept) - Number(b.standing.kept))
   const kept = shown.filter((row) => row.standing.kept).length
+  const inYear = categoriesOf(shown.map((row) => row.resolution))
+  // A filter only counts in a year that has something to apply it to;
+  // otherwise it would empty the list with nothing on screen to undo it.
+  const picked = wanted.filter((name) => inYear.includes(name))
+  const mixed = kept > 0 && kept < shown.length
+  const state = mixed ? status : null
+  const visible = shown.filter(
+    (row) =>
+      (picked.length === 0 || picked.some((name) => row.resolution.categories.includes(name))) &&
+      (state === null || row.standing.kept === (state === 'kept')),
+  )
   const overall =
     shown.length > 0
       ? Math.round((shown.reduce((sum, row) => sum + row.standing.fraction, 0) / shown.length) * 100)
@@ -215,6 +235,9 @@ export default function ResolutionsPage() {
       } else {
         const created = await createResolution(year, input)
         setResolutions((previous) => [...previous, created])
+        // What was just added should be there to see.
+        setStatus(null)
+        if (!picked.some((name) => created.categories.includes(name))) setWanted([])
       }
       setEditing(null)
     })
@@ -285,46 +308,6 @@ export default function ResolutionsPage() {
         noIndex
       />
       <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 3 } }}>
-        <Typography
-          variant="h5"
-          component="h1"
-          sx={{ textTransform: 'uppercase', letterSpacing: '1.2px', mb: 2 }}
-        >
-          {t('resolutions.title')}
-        </Typography>
-
-        <Box
-          role="group"
-          aria-label={t('resolutions.years')}
-          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}
-        >
-          {scores.map(([each, score]) => (
-            <Chip
-              key={each}
-              icon={
-                score.total > 0 && score.kept === score.total ? <EmojiEventsIcon /> : undefined
-              }
-              label={score.total > 0 ? `${each} · ${score.kept}/${score.total}` : each}
-              color={each === year ? 'primary' : 'default'}
-              variant={each === year ? 'filled' : 'outlined'}
-              aria-pressed={each === year}
-              onClick={() => setParams(each === thisYear ? {} : { year: String(each) })}
-            />
-          ))}
-          {/* Years lived before this page was: they can be written down
-              after the fact, one step further back at a time. */}
-          {earlier >= 2000 && (
-            <Chip
-              icon={<AddIcon />}
-              label={earlier}
-              variant="outlined"
-              title={t('resolutions.earlier', { year: earlier })}
-              onClick={() => setParams({ year: String(earlier) })}
-              sx={{ borderStyle: 'dashed', color: 'text.secondary' }}
-            />
-          )}
-        </Box>
-
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
             {error}
@@ -333,23 +316,38 @@ export default function ResolutionsPage() {
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, mb: 3 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography
-              component="div"
-              sx={{
-                display: 'inline-block',
-                fontSize: { xs: '3.25rem', sm: '4.5rem' },
-                fontWeight: 800,
-                lineHeight: 1,
-                letterSpacing: '-0.03em',
-                backgroundImage: (theme) => theme.palette.accentGradient,
-                backgroundClip: 'text',
-                WebkitBackgroundClip: 'text',
-                color: 'transparent',
-              }}
-            >
-              {year}
-            </Typography>
+            <Box component="h1" sx={{ m: 0 }}>
+              <Typography
+                component="span"
+                variant="body2"
+                color="text.secondary"
+                sx={{ display: 'block', mb: 0.5 }}
+              >
+                {t('resolutions.title')}
+              </Typography>
+              <Typography
+                component="span"
+                sx={{
+                  display: 'table',
+                  fontSize: { xs: '3.25rem', sm: '4.5rem' },
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  letterSpacing: '-0.03em',
+                  backgroundImage: (theme) => theme.palette.accentGradient,
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                {year}
+              </Typography>
+            </Box>
             <Typography sx={{ mt: 1, fontWeight: 600 }}>{headline}</Typography>
+            {year !== thisYear && (
+              <Button size="small" onClick={() => openYear(thisYear)} sx={{ ml: -0.625 }}>
+                {t('resolutions.backTo', { year: thisYear })}
+              </Button>
+            )}
             {year === thisYear && nearest && (
               <Typography variant="body2" color="text.secondary">
                 {t('resolutions.nearest', { title: nearest.resolution.title })}
@@ -396,6 +394,15 @@ export default function ResolutionsPage() {
           )}
         </Box>
 
+        <Button
+          variant={shown.length === 0 ? 'contained' : 'outlined'}
+          startIcon={<AddIcon />}
+          onClick={() => setEditing({ resolution: null, initial: { ...EMPTY, categories: picked } })}
+          sx={{ mb: 2 }}
+        >
+          {t('resolutions.add')}
+        </Button>
+
         {shown.length === 0 && (
           <Box sx={{ mb: 3 }}>
             <Typography color="text.secondary" sx={{ mb: 1.5 }}>
@@ -412,7 +419,7 @@ export default function ResolutionsPage() {
                       icon={<AddIcon />}
                       label={target > 1 ? `${title} · ${target}` : title}
                       onClick={() =>
-                        setEditing({ resolution: null, initial: { title, why: null, target } })
+                        setEditing({ resolution: null, initial: { ...EMPTY, title, target } })
                       }
                     />
                   )
@@ -422,10 +429,57 @@ export default function ResolutionsPage() {
           </Box>
         )}
 
+        {(inYear.length > 0 || mixed) && (
+          <Box
+            role="group"
+            aria-label={t('resolutions.filters')}
+            sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}
+          >
+            {inYear.map((name) => {
+              const on = picked.includes(name)
+              return (
+                <Chip
+                  key={name}
+                  size="small"
+                  label={name}
+                  color={on ? 'primary' : 'default'}
+                  variant={on ? 'filled' : 'outlined'}
+                  aria-pressed={on}
+                  onClick={() =>
+                    setWanted(on ? picked.filter((each) => each !== name) : [...picked, name])
+                  }
+                />
+              )
+            })}
+            {mixed &&
+              (['open', 'kept'] as const).map((each) => {
+                const on = state === each
+                return (
+                  <Chip
+                    key={each}
+                    size="small"
+                    label={t(`resolutions.filter_${each}`)}
+                    color={on ? 'success' : 'default'}
+                    variant={on ? 'filled' : 'outlined'}
+                    aria-pressed={on}
+                    onClick={() => setStatus(on ? null : each)}
+                    sx={{ fontStyle: 'italic' }}
+                  />
+                )
+              })}
+          </Box>
+        )}
+
+        {shown.length > 0 && visible.length === 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {t('resolutions.noMatches')}
+          </Typography>
+        )}
+
         {/* One under another: a list is read down, and side by side the
             order of the promises was lost. */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
-          {shown.map((row) => (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mb: 3 }}>
+          {visible.map((row) => (
             <ResolutionCard
               key={row.resolution.id}
               resolution={row.resolution}
@@ -443,18 +497,47 @@ export default function ResolutionsPage() {
           ))}
         </Box>
 
-        <Button
-          variant={shown.length === 0 ? 'contained' : 'outlined'}
-          startIcon={<AddIcon />}
-          onClick={() => setEditing({ resolution: null, initial: EMPTY })}
-          sx={{ mb: 3 }}
+        {/* Below the list: the year being lived is what the page is for,
+            and the others are somewhere to go from it. */}
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          {t('resolutions.years')}
+        </Typography>
+        <Box
+          role="group"
+          aria-label={t('resolutions.years')}
+          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}
         >
-          {t('resolutions.add')}
-        </Button>
+          {scores.map(([each, score]) => (
+            <Chip
+              key={each}
+              icon={
+                score.total > 0 && score.kept === score.total ? <EmojiEventsIcon /> : undefined
+              }
+              label={score.total > 0 ? `${each} · ${score.kept}/${score.total}` : each}
+              color={each === year ? 'primary' : 'default'}
+              variant={each === year ? 'filled' : 'outlined'}
+              aria-pressed={each === year}
+              onClick={() => openYear(each)}
+            />
+          ))}
+          {/* Years lived before this page was: they can be written down
+              after the fact, one step further back at a time. */}
+          {earlier >= 2000 && (
+            <Chip
+              icon={<AddIcon />}
+              label={earlier}
+              variant="outlined"
+              title={t('resolutions.earlier', { year: earlier })}
+              onClick={() => openYear(earlier)}
+              sx={{ borderStyle: 'dashed', color: 'text.secondary' }}
+            />
+          )}
+        </Box>
 
         {settingRow && (
           <ProgressDialog
             resolution={settingRow.resolution}
+            marks={settingRow.marks}
             sum={settingRow.standing.sum}
             busy={busy}
             onSave={(total, target) => void setProgress(settingRow, total, target)}
@@ -468,6 +551,7 @@ export default function ResolutionsPage() {
               year,
             })}
             initial={editing.initial}
+            known={categoriesOf(resolutions)}
             onSave={(input) => void save(input)}
             onClose={() => setEditing(null)}
             onDelete={editing.resolution ? () => setDeleting(editing.resolution) : undefined}

@@ -15,6 +15,7 @@ export interface Resolution {
   why: string | null
   /** How many times over; 1 for something done once. */
   target: number
+  categories: string[]
   createdAt: string
 }
 
@@ -32,11 +33,12 @@ export interface ResolutionInput {
   title: string
   why: string | null
   target: number
+  categories: string[]
 }
 
 const REQUEST_TIMEOUT_MS = 8000
 const PAGE = 1000
-const RESOLUTION_COLUMNS = 'id, year, title, why, target, created_at'
+const RESOLUTION_COLUMNS = 'id, year, title, why, target, categories, created_at'
 const MARK_COLUMNS = 'id, resolution_id, done_on, amount, created_at'
 
 function client() {
@@ -61,6 +63,7 @@ function toResolution(row: Record<string, unknown>): Resolution {
     title: row.title as string,
     why: (row.why as string | null) ?? null,
     target: Number(row.target),
+    categories: (row.categories as string[] | null) ?? [],
     createdAt: row.created_at as string,
   }
 }
@@ -80,6 +83,7 @@ function toRow(input: ResolutionInput) {
     title: input.title.trim(),
     why: input.why?.trim() || null,
     target: input.target,
+    categories: input.categories,
   }
 }
 

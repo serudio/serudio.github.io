@@ -339,7 +339,14 @@
     "setProgress": "Вказати поступ",
     "progressDone": "Уже зроблено",
     "progressOf": "Усього",
-    "useNumbers": "Вказати точні числа"
+    "useNumbers": "Вказати точні числа",
+    "backTo": "Назад до {{year}}",
+    "categoriesField": "Категорії",
+    "categoriesHint": "Необовʼязково. Натискайте Enter після кожної; за ними можна фільтрувати.",
+    "filters": "Фільтри",
+    "filter_open": "Відкриті",
+    "filter_kept": "Виконані",
+    "noMatches": "За цими фільтрами нічого немає."
   },
   "todo": {
     "title": "100 справ",

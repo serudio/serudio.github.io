@@ -8,7 +8,9 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Slider from '@mui/material/Slider'
 import TextField from '@mui/material/TextField'
-import type { Resolution } from '../../lib/resolutions/db'
+import MiniBars from '../../components/MiniBars'
+import type { Mark, Resolution } from '../../lib/resolutions/db'
+import { byMonth } from '../../lib/resolutions/standing'
 
 /** A share of the target, in whole steps when the target is whole. */
 function shareOf(target: number, percent: number): number {
@@ -26,18 +28,27 @@ function shareOf(target: number, percent: number): number {
  */
 export default function ProgressDialog({
   resolution,
+  marks,
   sum,
   busy,
   onSave,
   onClose,
 }: {
   resolution: Resolution
+  marks: Mark[]
   sum: number
   busy: boolean
   onSave(total: number, target: number): void
   onClose(): void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const monthName = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+    month: 'short',
+    timeZone: 'UTC',
+  })
+  // Steps filled in after a year was over all carry its last day, which
+  // is a placeholder; a graph of those would be a graph of nothing.
+  const dated = marks.some((mark) => mark.doneOn !== `${resolution.year}-12-31`)
   const [counted, setCounted] = useState(resolution.target > 1)
   const [doneText, setDoneText] = useState(resolution.target > 1 ? String(sum) : '')
   const [targetText, setTargetText] = useState(
@@ -111,6 +122,18 @@ export default function ProgressDialog({
             }}
             sx={{ mt: 6, mx: 1.5, width: 'calc(100% - 24px)' }}
           />
+          {resolution.target > 1 && dated && (
+            <Box sx={{ display: 'flex', mt: 2 }}>
+              <MiniBars
+                title={t('resolutions.byMonth')}
+                bars={byMonth(marks).map((value, month) => ({
+                  label: monthName.format(Date.UTC(resolution.year, month, 1)),
+                  value,
+                  color: 'primary.main',
+                }))}
+              />
+            </Box>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={onClose}>{t('resolutions.cancel')}</Button>
