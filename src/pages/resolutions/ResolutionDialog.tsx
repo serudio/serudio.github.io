@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import Autocomplete from '@mui/material/Autocomplete'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -7,6 +8,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import { tidyCategories } from '../../lib/resolutions/categories'
 import type { ResolutionInput } from '../../lib/resolutions/db'
 
 /**
@@ -16,12 +18,15 @@ import type { ResolutionInput } from '../../lib/resolutions/db'
 export default function ResolutionDialog({
   heading,
   initial,
+  known,
   onSave,
   onClose,
   onDelete,
 }: {
   heading: string
   initial: ResolutionInput
+  /** Categories already in use, to pick from. */
+  known: string[]
   onSave(input: ResolutionInput): void
   onClose(): void
   onDelete?(): void
@@ -30,6 +35,10 @@ export default function ResolutionDialog({
   const [title, setTitle] = useState(initial.title)
   const [why, setWhy] = useState(initial.why ?? '')
   const [target, setTarget] = useState(String(initial.target))
+
+  const [categories, setCategories] = useState(initial.categories)
+  // Typed but not yet turned into a chip; saved along with the rest.
+  const [typing, setTyping] = useState('')
 
   const titleInput = useRef<HTMLInputElement>(null)
   const times = Number(target)
@@ -48,7 +57,13 @@ export default function ResolutionDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (valid) onSave({ title, why, target: times })
+          if (!valid) return
+          onSave({
+            title,
+            why,
+            target: times,
+            categories: tidyCategories([...categories, typing], known),
+          })
         }}
       >
         <DialogTitle>{heading}</DialogTitle>
@@ -72,6 +87,28 @@ export default function ResolutionDialog({
               value={target}
               inputProps={{ min: 0.01, step: 'any' }}
               onChange={(event) => setTarget(event.target.value)}
+            />
+            <Autocomplete
+              multiple
+              freeSolo
+              size="small"
+              options={known}
+              filterSelectedOptions
+              value={categories}
+              inputValue={typing}
+              onChange={(_event, value) => setCategories(tidyCategories(value, known))}
+              onInputChange={(_event, value, reason) => {
+                // Leaving the field would otherwise throw away a name
+                // typed without pressing Enter.
+                if (reason !== 'blur') setTyping(value)
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t('resolutions.categoriesField')}
+                  helperText={t('resolutions.categoriesHint')}
+                />
+              )}
             />
             <TextField
               fullWidth

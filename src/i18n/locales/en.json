@@ -330,7 +330,13 @@
     "progressDone": "Done so far",
     "progressOf": "Out of",
     "useNumbers": "Enter actual numbers",
-    "backTo": "Back to {{year}}"
+    "backTo": "Back to {{year}}",
+    "categoriesField": "Categories",
+    "categoriesHint": "Optional. Press Enter after each; they become filters.",
+    "filters": "Filters",
+    "filter_open": "Open",
+    "filter_kept": "Kept",
+    "noMatches": "Nothing matches these filters."
   },
   "todo": {
     "title": "100 todo",

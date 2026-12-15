@@ -20,6 +20,7 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import Seo from '../../components/Seo'
 import Footer from '../../components/Footer'
 import { todayIso } from '../../lib/formatDate'
+import { categoriesOf } from '../../lib/resolutions/categories'
 import {
   addMark,
   createResolution,
@@ -60,7 +61,7 @@ const IDEAS = [
   ['health', 1],
 ] as const
 
-const EMPTY: ResolutionInput = { title: '', why: null, target: 1 }
+const EMPTY: ResolutionInput = { title: '', why: null, target: 1, categories: [] }
 
 type Editing = { resolution: Resolution | null; initial: ResolutionInput } | null
 
@@ -89,6 +90,8 @@ export default function ResolutionsPage() {
   const [editing, setEditing] = useState<Editing>(null)
   const [setting, setSetting] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<Resolution | null>(null)
+  const [wanted, setWanted] = useState<string[]>([])
+  const [status, setStatus] = useState<'open' | 'kept' | null>(null)
   const [cheer, setCheer] = useState<string | null>(null)
 
   const fail = useCallback(
@@ -143,6 +146,17 @@ export default function ResolutionsPage() {
     .filter((row) => row.resolution.year === year)
     .sort((a, b) => Number(a.standing.kept) - Number(b.standing.kept))
   const kept = shown.filter((row) => row.standing.kept).length
+  const inYear = categoriesOf(shown.map((row) => row.resolution))
+  // A filter only counts in a year that has something to apply it to;
+  // otherwise it would empty the list with nothing on screen to undo it.
+  const picked = wanted.filter((name) => inYear.includes(name))
+  const mixed = kept > 0 && kept < shown.length
+  const state = mixed ? status : null
+  const visible = shown.filter(
+    (row) =>
+      (picked.length === 0 || picked.some((name) => row.resolution.categories.includes(name))) &&
+      (state === null || row.standing.kept === (state === 'kept')),
+  )
   const overall =
     shown.length > 0
       ? Math.round((shown.reduce((sum, row) => sum + row.standing.fraction, 0) / shown.length) * 100)
@@ -221,6 +235,9 @@ export default function ResolutionsPage() {
       } else {
         const created = await createResolution(year, input)
         setResolutions((previous) => [...previous, created])
+        // What was just added should be there to see.
+        setStatus(null)
+        if (!picked.some((name) => created.categories.includes(name))) setWanted([])
       }
       setEditing(null)
     })
@@ -377,6 +394,15 @@ export default function ResolutionsPage() {
           )}
         </Box>
 
+        <Button
+          variant={shown.length === 0 ? 'contained' : 'outlined'}
+          startIcon={<AddIcon />}
+          onClick={() => setEditing({ resolution: null, initial: { ...EMPTY, categories: picked } })}
+          sx={{ mb: 2 }}
+        >
+          {t('resolutions.add')}
+        </Button>
+
         {shown.length === 0 && (
           <Box sx={{ mb: 3 }}>
             <Typography color="text.secondary" sx={{ mb: 1.5 }}>
@@ -393,7 +419,7 @@ export default function ResolutionsPage() {
                       icon={<AddIcon />}
                       label={target > 1 ? `${title} · ${target}` : title}
                       onClick={() =>
-                        setEditing({ resolution: null, initial: { title, why: null, target } })
+                        setEditing({ resolution: null, initial: { ...EMPTY, title, target } })
                       }
                     />
                   )
@@ -403,10 +429,57 @@ export default function ResolutionsPage() {
           </Box>
         )}
 
+        {(inYear.length > 0 || mixed) && (
+          <Box
+            role="group"
+            aria-label={t('resolutions.filters')}
+            sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mb: 1.5 }}
+          >
+            {inYear.map((name) => {
+              const on = picked.includes(name)
+              return (
+                <Chip
+                  key={name}
+                  size="small"
+                  label={name}
+                  color={on ? 'primary' : 'default'}
+                  variant={on ? 'filled' : 'outlined'}
+                  aria-pressed={on}
+                  onClick={() =>
+                    setWanted(on ? picked.filter((each) => each !== name) : [...picked, name])
+                  }
+                />
+              )
+            })}
+            {mixed &&
+              (['open', 'kept'] as const).map((each) => {
+                const on = state === each
+                return (
+                  <Chip
+                    key={each}
+                    size="small"
+                    label={t(`resolutions.filter_${each}`)}
+                    color={on ? 'success' : 'default'}
+                    variant={on ? 'filled' : 'outlined'}
+                    aria-pressed={on}
+                    onClick={() => setStatus(on ? null : each)}
+                    sx={{ fontStyle: 'italic' }}
+                  />
+                )
+              })}
+          </Box>
+        )}
+
+        {shown.length > 0 && visible.length === 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            {t('resolutions.noMatches')}
+          </Typography>
+        )}
+
         {/* One under another: a list is read down, and side by side the
             order of the promises was lost. */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
-          {shown.map((row) => (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, mb: 3 }}>
+          {visible.map((row) => (
             <ResolutionCard
               key={row.resolution.id}
               resolution={row.resolution}
@@ -423,15 +496,6 @@ export default function ResolutionsPage() {
             />
           ))}
         </Box>
-
-        <Button
-          variant={shown.length === 0 ? 'contained' : 'outlined'}
-          startIcon={<AddIcon />}
-          onClick={() => setEditing({ resolution: null, initial: EMPTY })}
-          sx={{ mb: 3 }}
-        >
-          {t('resolutions.add')}
-        </Button>
 
         {/* Below the list: the year being lived is what the page is for,
             and the others are somewhere to go from it. */}
@@ -473,6 +537,7 @@ export default function ResolutionsPage() {
         {settingRow && (
           <ProgressDialog
             resolution={settingRow.resolution}
+            marks={settingRow.marks}
             sum={settingRow.standing.sum}
             busy={busy}
             onSave={(total, target) => void setProgress(settingRow, total, target)}
@@ -486,6 +551,7 @@ export default function ResolutionsPage() {
               year,
             })}
             initial={editing.initial}
+            known={categoriesOf(resolutions)}
             onSave={(input) => void save(input)}
             onClose={() => setEditing(null)}
             onDelete={editing.resolution ? () => setDeleting(editing.resolution) : undefined}
