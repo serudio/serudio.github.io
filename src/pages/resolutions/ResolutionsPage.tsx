@@ -12,8 +12,10 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
+import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Snackbar from '@mui/material/Snackbar'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
@@ -316,31 +318,46 @@ export default function ResolutionsPage() {
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, mb: 3 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Box component="h1" sx={{ m: 0 }}>
-              <Typography
-                component="span"
-                variant="body2"
-                color="text.secondary"
-                sx={{ display: 'block', mb: 0.5 }}
-              >
-                {t('resolutions.title')}
-              </Typography>
-              <Typography
-                component="span"
-                sx={{
-                  display: 'table',
-                  fontSize: { xs: '3.25rem', sm: '4.5rem' },
-                  fontWeight: 800,
-                  lineHeight: 1,
-                  letterSpacing: '-0.03em',
-                  backgroundImage: (theme) => theme.palette.accentGradient,
-                  backgroundClip: 'text',
-                  WebkitBackgroundClip: 'text',
-                  color: 'transparent',
-                }}
-              >
-                {year}
-              </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
+              <Box component="h1" sx={{ m: 0 }}>
+                <Typography
+                  component="span"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ display: 'block', mb: 0.5 }}
+                >
+                  {t('resolutions.title')}
+                </Typography>
+                <Typography
+                  component="span"
+                  sx={{
+                    display: 'table',
+                    fontSize: { xs: '3.25rem', sm: '4.5rem' },
+                    fontWeight: 800,
+                    lineHeight: 1,
+                    letterSpacing: '-0.03em',
+                    backgroundImage: (theme) => theme.palette.accentGradient,
+                    backgroundClip: 'text',
+                    WebkitBackgroundClip: 'text',
+                    color: 'transparent',
+                  }}
+                >
+                  {year}
+                </Typography>
+              </Box>
+              <Tooltip title={t('resolutions.add')}>
+                <IconButton
+                  color="primary"
+                  onClick={() =>
+                    setEditing({ resolution: null, initial: { ...EMPTY, categories: picked } })
+                  }
+                  aria-label={t('resolutions.add')}
+                  // Centred on the figures, which are taller than it is.
+                  sx={{ mb: { xs: 0.75, sm: 2 } }}
+                >
+                  <AddIcon />
+                </IconButton>
+              </Tooltip>
             </Box>
             <Typography sx={{ mt: 1, fontWeight: 600 }}>{headline}</Typography>
             {year !== thisYear && (
@@ -393,15 +410,6 @@ export default function ResolutionsPage() {
             </Box>
           )}
         </Box>
-
-        <Button
-          variant={shown.length === 0 ? 'contained' : 'outlined'}
-          startIcon={<AddIcon />}
-          onClick={() => setEditing({ resolution: null, initial: { ...EMPTY, categories: picked } })}
-          sx={{ mb: 2 }}
-        >
-          {t('resolutions.add')}
-        </Button>
 
         {shown.length === 0 && (
           <Box sx={{ mb: 3 }}>
