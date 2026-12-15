@@ -18,7 +18,21 @@ import { formatMoment } from './when'
 const KEY_WARNING_DAYS = 14
 /** Payouts are daily, so a gap this long means they stopped or were missed. */
 const PAYOUT_LATE_MS = 3 * 24 * 60 * 60 * 1000
-const KNOWN_PARTS = ['trading', 'funding', 'earn']
+const KNOWN_PARTS = [
+  'trading',
+  'funding',
+  'earn',
+  'stock',
+  'funds',
+  'bonds',
+  'options',
+  'commodities',
+  'crypto',
+  'cash',
+  'interest',
+  'dividends',
+  'other',
+]
 const KNOWN_CARDS = ['black', 'white', 'platinum', 'iron', 'yellow', 'eAid']
 
 /** One place money is kept: its balance, opening to what that is made of. */
@@ -62,7 +76,9 @@ export default function PlaceRow({
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontWeight: 700 }}>{account.name}</Typography>
             <Typography variant="caption" color="text.secondary" component="div">
-              {account.lastSuccessAt
+              {latest?.asOf
+                ? t('finance.asOf', { day: formatDateOnly(latest.asOf, locale) })
+                : account.lastSuccessAt
                 ? t('finance.updated', { when: formatMoment(account.lastSuccessAt, now, locale) })
                 : t('finance.neverUpdated')}
             </Typography>

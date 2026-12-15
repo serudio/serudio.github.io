@@ -632,6 +632,7 @@
     },
     "chartSummary": "Balance from {{from}} to {{to}}: started at {{start}}, ended at {{end}}, lowest {{low}}, highest {{high}}.",
     "updated": "Updated {{when}}",
+    "asOf": "Balance for {{day}}",
     "neverUpdated": "Not updated yet",
     "stale": "{{name}} is out of date.",
     "syncFailed": "{{name}} could not be updated.",
@@ -651,7 +652,17 @@
         "iron": "Iron card",
         "yellow": "Yellow card",
         "eAid": "єПідтримка card"
-      }
+      },
+      "stock": "Stocks",
+      "funds": "Funds",
+      "bonds": "Bonds",
+      "options": "Options",
+      "commodities": "Commodities",
+      "crypto": "Crypto",
+      "cash": "Cash",
+      "interest": "Interest on the way",
+      "dividends": "Dividends on the way",
+      "other": "Other"
     },
     "errors": {
       "not_configured": "The keys are not set in Supabase.",
@@ -660,7 +671,8 @@
       "key_not_read_only": "The key can do more than read, so it was not used. Create a read-only one.",
       "location_refused": "The service refused the request: the location is blocked, or there were too many requests.",
       "provider_unavailable": "The service did not respond.",
-      "bad_reply": "The reply could not be understood."
+      "bad_reply": "The reply could not be understood.",
+      "report_rejected": "The report was not accepted. Check its number in Supabase and its settings at IBKR."
     },
     "noRate": "There is no exchange rate yet, so the total cannot be added up. Press Refresh.",
     "rates": "National Bank rate for {{day}}: {{rates}}",

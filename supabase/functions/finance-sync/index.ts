@@ -1,13 +1,14 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { readBybit, SyncError, type Credentials } from '../_shared/bybit.ts'
+import { readBybit, SyncError, type Balance, type Credentials } from '../_shared/bybit.ts'
 import { readPayouts } from '../_shared/bybitEarn.ts'
+import { readIbkr } from '../_shared/ibkr.ts'
 import { readMonobank } from '../_shared/monobank.ts'
 import { readRates } from '../_shared/nbu.ts'
 import { isAllowed } from './caller.ts'
 import { isTooSoon, kyivDay, runSync, type Store, type SyncResult } from './sync.ts'
 
 /**
- * Reads the Bybit and monobank balances, what Earn has paid out and the
+ * Reads the Bybit, monobank and IBKR balances, what Earn has paid out and the
  * day's exchange rates, and saves them. Each on its own: one failing
  * does not keep the others from being saved.
  *
@@ -120,7 +121,7 @@ function storeFor(database: SupabaseClient, slug: string): Store {
     async recordAttempt(at) {
       await updateAccount({ last_attempt_at: at })
     },
-    async saveSuccess({ day, takenAt, amount, parts, keyExpiresAt }) {
+    async saveSuccess({ day, takenAt, amount, parts, keyExpiresAt, asOf }) {
       const { data, error } = await database
         .from('finance_accounts')
         .select('id')
@@ -130,7 +131,7 @@ function storeFor(database: SupabaseClient, slug: string): Store {
 
       const saved = await database
         .from('finance_snapshots')
-        .upsert({ account_id: data.id, day, amount, parts, taken_at: takenAt })
+        .upsert({ account_id: data.id, day, amount, parts, taken_at: takenAt, as_of: asOf })
       if (saved.error) throw saved.error
 
       // Last, so the account never claims a success that was not saved.
@@ -154,21 +155,41 @@ async function syncBybit(database: SupabaseClient): Promise<SyncResult> {
   return result
 }
 
-async function syncMonobank(database: SupabaseClient): Promise<SyncResult> {
-  // Not an error: the place waits, empty, until the owner adds the token.
-  const token = Deno.env.get('MONOBANK_TOKEN')?.trim()
-  if (!token) return { status: 'ok' }
-
+/** For a place that limits how often it is asked: too soon repeats the last answer. */
+async function syncUnlessTooSoon(
+  database: SupabaseClient,
+  slug: string,
+  read: () => Promise<Balance>,
+): Promise<SyncResult> {
   const { data, error } = await database
     .from('finance_accounts')
     .select('last_attempt_at, last_error')
-    .eq('slug', 'monobank')
+    .eq('slug', slug)
     .single()
   if (error) throw error
   if (isTooSoon(data.last_attempt_at, new Date())) {
     return data.last_error ? { status: 'error', code: data.last_error } : { status: 'ok' }
   }
-  return runSync(storeFor(database, 'monobank'), () => readMonobank(token, kyivDay(new Date())))
+  return runSync(storeFor(database, slug), read)
+}
+
+// A place whose secrets are not there is not an error: it waits, empty,
+// until the owner adds them.
+
+async function syncMonobank(database: SupabaseClient): Promise<SyncResult> {
+  const token = Deno.env.get('MONOBANK_TOKEN')?.trim()
+  if (!token) return { status: 'ok' }
+  return await syncUnlessTooSoon(database, 'monobank', () => readMonobank(token, kyivDay(new Date())))
+}
+
+async function syncIbkr(database: SupabaseClient): Promise<SyncResult> {
+  const token = Deno.env.get('IBKR_FLEX_TOKEN')?.trim()
+  const queryId = Deno.env.get('IBKR_FLEX_QUERY_ID')?.trim()
+  if (!token && !queryId) return { status: 'ok' }
+  return await syncUnlessTooSoon(database, 'ibkr', async () => {
+    if (!token || !queryId) throw new SyncError('not_configured')
+    return await readIbkr({ token, queryId }, kyivDay(new Date()))
+  })
 }
 
 Deno.serve(async (request) => {
@@ -182,14 +203,17 @@ Deno.serve(async (request) => {
 
     const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
     // Settled, so that one place's trouble never cuts another's short.
-    const [bybit, monobank] = await Promise.allSettled([
+    const places = await Promise.allSettled([
       syncBybit(database),
       syncMonobank(database),
-      saveRates(database),
+      syncIbkr(database),
+      saveRates(database).then((): SyncResult => ({ status: 'ok' })),
     ])
-    if (bybit.status === 'rejected') throw bybit.reason
-    if (monobank.status === 'rejected') throw monobank.reason
-    const result = bybit.value.status === 'error' ? bybit.value : monobank.value
+    const results = places.map((place) => {
+      if (place.status === 'rejected') throw place.reason
+      return place.value
+    })
+    const result = results.find(({ status }) => status === 'error') ?? results[0]
     return Response.json(result, { headers: CORS })
   } catch {
     console.error('finance-sync: the database could not be reached or written')

@@ -223,6 +223,7 @@ export default function FinancePage() {
 
         {synced.map(({ account, snapshots }) => {
           const { lastError, lastSuccessAt } = account
+          const asOf = snapshots[snapshots.length - 1]?.asOf
           if (!lastError && !(snapshots.length > 0 && isStale(lastSuccessAt, now))) return null
           return (
             <Alert key={account.id} severity="warning" sx={{ mb: 2 }}>
@@ -230,7 +231,9 @@ export default function FinancePage() {
                 ? `${t('finance.syncFailed', { name: account.name })} ${t(`finance.errors.${lastError}`)}`
                 : t('finance.stale', { name: account.name })}
               {lastSuccessAt &&
-                ` ${t('finance.showingFrom', { when: formatMoment(lastSuccessAt, now, locale) })}`}
+                ` ${t('finance.showingFrom', {
+                  when: asOf ? formatDateOnly(asOf, locale) : formatMoment(lastSuccessAt, now, locale),
+                })}`}
             </Alert>
           )
         })}

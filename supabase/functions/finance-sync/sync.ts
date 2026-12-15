@@ -8,6 +8,7 @@ export interface Store {
     amount: string
     parts: Part[]
     keyExpiresAt: string | null
+    asOf: string | null
   }): Promise<void>
   /** Must leave every saved balance alone: the last good one stays on show. */
   saveFailure(code: SyncErrorCode): Promise<void>
@@ -28,7 +29,7 @@ export function kyivDay(at: Date): string {
   return kyivDate.format(at)
 }
 
-/** monobank answers once a minute; the rest is room for clocks to differ. */
+/** monobank answers once a minute, and IBKR ten times; the rest is room for clocks to differ. */
 const COOLDOWN_MS = 65_000
 
 export function isTooSoon(lastAttemptAt: string | null, now: Date): boolean {
@@ -58,6 +59,7 @@ export async function runSync(
     amount: balance.total,
     parts: balance.parts,
     keyExpiresAt: balance.keyExpiresAt,
+    asOf: balance.asOf ?? null,
   })
   return { status: 'ok' }
 }

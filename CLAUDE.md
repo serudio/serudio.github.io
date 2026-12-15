@@ -178,6 +178,12 @@ domain move.
   own currency. Its balances count the credit limit in, so the reader takes
   it off. It answers once a minute. Names, card numbers and IBANs in its
   reply are never saved. Without `MONOBANK_TOKEN` it is skipped quietly.
+- IBKR (migration 0031) comes from its Flex Web Service: a report for the
+  last business day, never a live balance. `as_of` on the snapshot is the
+  day it is from; it is saved under the day it was fetched, so each day's
+  total is made of that day's rows. IBKR takes the token in the address, so
+  no address or caught error may be logged. Needs `IBKR_FLEX_TOKEN` and
+  `IBKR_FLEX_QUERY_ID`; without both it is skipped quietly.
 - **Providers are read-only.** The function sends only GETs and refuses a
   Bybit key that can do more than read. Any provider added later must hold
   to the same rule.
@@ -186,6 +192,7 @@ domain move.
   table or in a log. The Bybit key lasts about three months; to renew it,
   create a new read-only key and replace `BYBIT_API_KEY` and
   `BYBIT_API_SECRET` there. monobank's is `MONOBANK_TOKEN`.
+  IBKR's token lasts at most a year.
 - `FINANCE_SYNC_SECRET` (Edge Function secret) and `finance_sync_secret`
   (Vault) hold the same value: the schedule uses it to identify itself.
 - The region is pinned to `eu-central-1` because Bybit refuses some

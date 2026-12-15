@@ -71,7 +71,7 @@ export function getSnapshots(accountId: string): Promise<Snapshot[]> {
   return loadPages(async (from, to) => {
     const { data, error } = await client()
       .from('finance_snapshots')
-      .select('day, amount, parts, taken_at')
+      .select('day, amount, parts, taken_at, as_of')
       .eq('account_id', accountId)
       .order('day', { ascending: true })
       .range(from, to)
@@ -86,6 +86,7 @@ export function getSnapshots(accountId: string): Promise<Snapshot[]> {
         amount: Number(part.amount),
       })),
       takenAt: row.taken_at as string,
+      asOf: row.as_of as string | null,
     }))
   })
 }

@@ -19,6 +19,8 @@ export interface Snapshot {
   amount: number
   parts: Part[]
   takenAt: string
+  /** The day it is really from, when it comes from a report; null when read live. */
+  asOf?: string | null
 }
 
 /** The part of a snapshot that a history is measured and drawn from. */

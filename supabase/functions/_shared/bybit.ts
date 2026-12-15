@@ -19,6 +19,7 @@ export type SyncErrorCode =
   | 'key_rejected'
   | 'key_not_read_only'
   | 'location_refused'
+  | 'report_rejected'
   | 'provider_unavailable'
   | 'bad_reply'
 
@@ -47,6 +48,8 @@ export interface Balance {
   total: string
   parts: Part[]
   keyExpiresAt: string | null
+  /** The day it is for, when it comes from a report and is not from now. */
+  asOf?: string
 }
 
 export interface Credentials {

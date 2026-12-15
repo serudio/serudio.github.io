@@ -38,6 +38,7 @@ Deno.test('a good read is saved under the Kyiv day', async () => {
       amount: '12.34',
       parts: balance.parts,
       keyExpiresAt: balance.keyExpiresAt,
+      asOf: null,
     }],
   ])
 })
@@ -92,4 +93,11 @@ Deno.test('the owner gets in, another signed-in visitor does not', async () => {
 
 Deno.test('someone with no session is refused without asking the database', async () => {
   assert.equal(await isAllowed(new Headers(), 'right', never), false)
+})
+
+Deno.test('a balance from a report keeps the day the report is for', async () => {
+  const { store, calls } = recordingStore()
+  await runSync(store, () => Promise.resolve({ ...balance, asOf: '2026-12-14' }), now)
+  const saved = calls[1][1] as { day: string; asOf: string }
+  assert.deepEqual([saved.day, saved.asOf], ['2026-12-16', '2026-12-14'])
 })
