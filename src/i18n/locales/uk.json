@@ -339,7 +339,8 @@
     "setProgress": "Вказати поступ",
     "progressDone": "Уже зроблено",
     "progressOf": "Усього",
-    "useNumbers": "Вказати точні числа"
+    "useNumbers": "Вказати точні числа",
+    "backTo": "Назад до {{year}}"
   },
   "todo": {
     "title": "100 справ",

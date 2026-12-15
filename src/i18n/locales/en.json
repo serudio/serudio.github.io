@@ -329,7 +329,8 @@
     "setProgress": "Set progress",
     "progressDone": "Done so far",
     "progressOf": "Out of",
-    "useNumbers": "Enter actual numbers"
+    "useNumbers": "Enter actual numbers",
+    "backTo": "Back to {{year}}"
   },
   "todo": {
     "title": "100 todo",

@@ -75,6 +75,12 @@ export default function ResolutionsPage() {
   const asked = Number(params.get('year'))
   const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2200 ? asked : thisYear
 
+  const openYear = (next: number) => {
+    setParams(next === thisYear ? {} : { year: String(next) })
+    // The chips are at the foot of the page; the year starts at the top.
+    window.scrollTo({ top: 0 })
+  }
+
   const [resolutions, setResolutions] = useState<Resolution[]>([])
   const [marks, setMarks] = useState<Mark[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -285,46 +291,6 @@ export default function ResolutionsPage() {
         noIndex
       />
       <Paper elevation={0} sx={{ p: { xs: 2.5, sm: 3 } }}>
-        <Typography
-          variant="h5"
-          component="h1"
-          sx={{ textTransform: 'uppercase', letterSpacing: '1.2px', mb: 2 }}
-        >
-          {t('resolutions.title')}
-        </Typography>
-
-        <Box
-          role="group"
-          aria-label={t('resolutions.years')}
-          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}
-        >
-          {scores.map(([each, score]) => (
-            <Chip
-              key={each}
-              icon={
-                score.total > 0 && score.kept === score.total ? <EmojiEventsIcon /> : undefined
-              }
-              label={score.total > 0 ? `${each} · ${score.kept}/${score.total}` : each}
-              color={each === year ? 'primary' : 'default'}
-              variant={each === year ? 'filled' : 'outlined'}
-              aria-pressed={each === year}
-              onClick={() => setParams(each === thisYear ? {} : { year: String(each) })}
-            />
-          ))}
-          {/* Years lived before this page was: they can be written down
-              after the fact, one step further back at a time. */}
-          {earlier >= 2000 && (
-            <Chip
-              icon={<AddIcon />}
-              label={earlier}
-              variant="outlined"
-              title={t('resolutions.earlier', { year: earlier })}
-              onClick={() => setParams({ year: String(earlier) })}
-              sx={{ borderStyle: 'dashed', color: 'text.secondary' }}
-            />
-          )}
-        </Box>
-
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
             {error}
@@ -333,23 +299,38 @@ export default function ResolutionsPage() {
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5, mb: 3 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography
-              component="div"
-              sx={{
-                display: 'inline-block',
-                fontSize: { xs: '3.25rem', sm: '4.5rem' },
-                fontWeight: 800,
-                lineHeight: 1,
-                letterSpacing: '-0.03em',
-                backgroundImage: (theme) => theme.palette.accentGradient,
-                backgroundClip: 'text',
-                WebkitBackgroundClip: 'text',
-                color: 'transparent',
-              }}
-            >
-              {year}
-            </Typography>
+            <Box component="h1" sx={{ m: 0 }}>
+              <Typography
+                component="span"
+                variant="body2"
+                color="text.secondary"
+                sx={{ display: 'block', mb: 0.5 }}
+              >
+                {t('resolutions.title')}
+              </Typography>
+              <Typography
+                component="span"
+                sx={{
+                  display: 'table',
+                  fontSize: { xs: '3.25rem', sm: '4.5rem' },
+                  fontWeight: 800,
+                  lineHeight: 1,
+                  letterSpacing: '-0.03em',
+                  backgroundImage: (theme) => theme.palette.accentGradient,
+                  backgroundClip: 'text',
+                  WebkitBackgroundClip: 'text',
+                  color: 'transparent',
+                }}
+              >
+                {year}
+              </Typography>
+            </Box>
             <Typography sx={{ mt: 1, fontWeight: 600 }}>{headline}</Typography>
+            {year !== thisYear && (
+              <Button size="small" onClick={() => openYear(thisYear)} sx={{ ml: -0.625 }}>
+                {t('resolutions.backTo', { year: thisYear })}
+              </Button>
+            )}
             {year === thisYear && nearest && (
               <Typography variant="body2" color="text.secondary">
                 {t('resolutions.nearest', { title: nearest.resolution.title })}
@@ -451,6 +432,43 @@ export default function ResolutionsPage() {
         >
           {t('resolutions.add')}
         </Button>
+
+        {/* Below the list: the year being lived is what the page is for,
+            and the others are somewhere to go from it. */}
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          {t('resolutions.years')}
+        </Typography>
+        <Box
+          role="group"
+          aria-label={t('resolutions.years')}
+          sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}
+        >
+          {scores.map(([each, score]) => (
+            <Chip
+              key={each}
+              icon={
+                score.total > 0 && score.kept === score.total ? <EmojiEventsIcon /> : undefined
+              }
+              label={score.total > 0 ? `${each} · ${score.kept}/${score.total}` : each}
+              color={each === year ? 'primary' : 'default'}
+              variant={each === year ? 'filled' : 'outlined'}
+              aria-pressed={each === year}
+              onClick={() => openYear(each)}
+            />
+          ))}
+          {/* Years lived before this page was: they can be written down
+              after the fact, one step further back at a time. */}
+          {earlier >= 2000 && (
+            <Chip
+              icon={<AddIcon />}
+              label={earlier}
+              variant="outlined"
+              title={t('resolutions.earlier', { year: earlier })}
+              onClick={() => openYear(earlier)}
+              sx={{ borderStyle: 'dashed', color: 'text.secondary' }}
+            />
+          )}
+        </Box>
 
         {settingRow && (
           <ProgressDialog
