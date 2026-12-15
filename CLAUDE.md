@@ -169,7 +169,8 @@ domain move.
   UAH) through `finance_set_amounts()` in migration 0028.
 - Bybit Earn payouts are saved by the same sync in `finance_earnings`, and
   things sold are kept by the owner in `finance_sales` (migration 0029).
-  Neither is added to the total: that money is already in a balance.
+  Neither is added to the total: that money is already in a balance. A new
+  sale starts with monobank's current rate, asked for by the browser.
 - Totals are in dollars, with hryvnias smaller beside them, at the National Bank's rate for each day, saved
   in `finance_rates` by the same sync. `src/lib/finance/total.ts` adds it
   up and shows no total at all when a rate is missing.

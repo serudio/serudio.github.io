@@ -1,3 +1,4 @@
+import type { LiveRates } from './monobank.ts'
 import { rateOn, type Rate } from './total.ts'
 
 /** Something sold: what was received for it, and the dollar rate then. */
@@ -19,7 +20,7 @@ export function inDollars({ amount, rate }: Pick<Sale, 'amount' | 'rate'>): numb
 }
 
 /**
- * The National Bank's rate for that day, as a starting point to change.
+ * The National Bank's rate for that day.
  * Null for a day before the first one saved: a later day's rate would
  * look right and not be.
  */
@@ -32,6 +33,31 @@ export function suggestedRate(rates: Rate[], currency: string, day: string): num
   const own = rateOn(rates, currency, day)
   if (!known('USD') || !known(currency) || dollar === null || own === null) return null
   return Number((dollar / own).toFixed(4))
+}
+
+/**
+ * The rate to start a sale with, for the owner to change: what it would
+ * cost to turn the money into dollars at monobank now. monobank has no
+ * past rates, so an earlier day gets the National Bank's, as does today
+ * when monobank cannot be reached (live is null). Undefined means still
+ * being asked: nothing yet, rather than a number that then changes.
+ */
+export function saleRate(
+  currency: string,
+  day: string,
+  today: string,
+  live: LiveRates | null | undefined,
+  rates: Rate[],
+): { rate: number; source: 'monobank' | 'nbu' } | null {
+  if (day === today && currency !== 'USD') {
+    if (live === undefined) return null
+    if (live) {
+      const own = currency === 'EUR' ? live.eurBuy : 1
+      return { rate: Number((live.usdSell / own).toFixed(4)), source: 'monobank' }
+    }
+  }
+  const rate = suggestedRate(rates, currency, day)
+  return rate === null ? null : { rate, source: 'nbu' }
 }
 
 /**

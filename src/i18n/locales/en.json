@@ -701,7 +701,11 @@
       "uncategorised": "No category",
       "atRate": "at {{rate}}",
       "invalidAmount": "Like 1200 or 1200.50",
-      "invalidRate": "Like 45.34"
+      "invalidRate": "Like 45.34",
+      "source": {
+        "monobank": "monobank, now",
+        "nbu": "National Bank, that day"
+      }
     }
   }
 }

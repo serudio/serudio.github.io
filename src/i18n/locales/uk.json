@@ -713,7 +713,11 @@
       "uncategorised": "Без категорії",
       "atRate": "за курсом {{rate}}",
       "invalidAmount": "Наприклад, 1200 або 1200,50",
-      "invalidRate": "Наприклад, 45,34"
+      "invalidRate": "Наприклад, 45,34",
+      "source": {
+        "monobank": "monobank, зараз",
+        "nbu": "НБУ, на цей день"
+      }
     }
   }
 }

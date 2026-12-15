@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import Alert from '@mui/material/Alert'
 import Autocomplete from '@mui/material/Autocomplete'
@@ -7,7 +7,8 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import { MANUAL_CURRENCIES, saveSale } from '../../lib/finance/db'
-import { parseRate, sameCategory, suggestedRate, type Sale } from '../../lib/finance/sales'
+import { getLiveRates, type LiveRates } from '../../lib/finance/monobank'
+import { parseRate, saleRate, sameCategory, type Sale } from '../../lib/finance/sales'
 import { parseAmount, type Rate } from '../../lib/finance/total'
 
 /** Matches migration 0029. */
@@ -42,13 +43,27 @@ export default function SaleForm({
   const [currency, setCurrency] = useState(sale?.currency ?? 'UAH')
   const [soldOn, setSoldOn] = useState(sale?.soldOn ?? today)
   const [category, setCategory] = useState(sale?.category ?? '')
-  // Null follows the National Bank's rate for the chosen day and currency.
+  // Null follows the bank's rate for the chosen day and currency.
   const [rateText, setRateText] = useState<string | null>(sale ? String(sale.rate) : null)
+  // Undefined until monobank answers, null when it does not.
+  const [live, setLive] = useState<LiveRates | null | undefined>(undefined)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
 
+  // Again whenever the page's clock moves, so a tab left open keeps up.
+  useEffect(() => {
+    let current = true
+    void getLiveRates().then((answer) => {
+      if (current) setLive(answer)
+    })
+    return () => {
+      current = false
+    }
+  }, [now])
+
   const amount = parseAmount(amountText)
-  const shownRate = rateText ?? String(suggestedRate(rates, currency, soldOn) ?? '')
+  const suggestion = saleRate(currency, soldOn, today, live, rates)
+  const shownRate = rateText ?? String(suggestion?.rate ?? '')
   const rate = currency === 'USD' ? 1 : parseRate(shownRate)
   const amountInvalid = amountText.trim() !== '' && !(amount !== null && amount > 0)
   const rateInvalid = shownRate.trim() !== '' && rate === null
@@ -142,7 +157,13 @@ export default function SaleForm({
             value={shownRate}
             onChange={(event) => setRateText(event.target.value)}
             error={rateInvalid}
-            helperText={rateInvalid ? t('finance.sales.invalidRate') : undefined}
+            helperText={
+              rateInvalid
+                ? t('finance.sales.invalidRate')
+                : rateText === null && suggestion
+                  ? t(`finance.sales.source.${suggestion.source}`)
+                  : undefined
+            }
             autoComplete="off"
             inputProps={{ inputMode: 'decimal' }}
           />
