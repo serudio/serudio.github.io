@@ -56,8 +56,10 @@ import {
 } from '../../lib/workouts/db'
 import { buildExport } from '../../lib/workouts/exportWorkbook'
 import { nextSlot, repsOf } from '../../lib/workouts/grid'
+import type { RepsByExercise } from '../../lib/workouts/progress'
 import { noSpinners } from './numberField'
 import { buildWorkbook } from '../../lib/xlsx'
+import YearProgress from './YearProgress'
 import YearGrid, { type GridActions, type PastePlan } from './YearGrid'
 
 /**
@@ -579,6 +581,27 @@ function WorkoutsLog() {
     return best
   }, [totals, byYear])
 
+  /** Reps per exercise in every year there is anything recorded for. */
+  const repsByYear = useMemo(() => {
+    const perYear = new Map<number, RepsByExercise>()
+    for (const year of totals) {
+      const line: RepsByExercise = {}
+      for (const item of year.exercises) line[item.exerciseId] = item.reps
+      perYear.set(year.year, line)
+    }
+    // A year whose sets are loaded is counted from those instead: the
+    // summaries are fetched once, and sets added today have to move
+    // the marks without a reload.
+    for (const [year, sets] of Object.entries(byYear)) {
+      const line: RepsByExercise = {}
+      for (const set of sets) {
+        line[set.exerciseId] = (line[set.exerciseId] ?? 0) + set.reps
+      }
+      perYear.set(Number(year), line)
+    }
+    return perYear
+  }, [totals, byYear])
+
   /**
    * Per exercise, the most of it done in any one year.
    *
@@ -588,31 +611,14 @@ function WorkoutsLog() {
    * were strong, the other twelve months you kept turning up.
    */
   const bestYearReps = useMemo(() => {
-    const perYear = new Map<number, Record<string, number>>()
-    for (const year of totals) {
-      const line: Record<string, number> = {}
-      for (const item of year.exercises) line[item.exerciseId] = item.reps
-      perYear.set(year.year, line)
-    }
-    // A year whose sets are loaded is counted from those instead: the
-    // summaries are fetched once, and sets added today have to move
-    // the mark without a reload.
-    for (const [year, sets] of Object.entries(byYear)) {
-      const line: Record<string, number> = {}
-      for (const set of sets) {
-        line[set.exerciseId] = (line[set.exerciseId] ?? 0) + set.reps
-      }
-      perYear.set(Number(year), line)
-    }
-
-    const best: Record<string, number> = {}
-    for (const line of perYear.values()) {
+    const best: RepsByExercise = {}
+    for (const line of repsByYear.values()) {
       for (const [exerciseId, reps] of Object.entries(line)) {
         best[exerciseId] = Math.max(best[exerciseId] ?? 0, reps)
       }
     }
     return best
-  }, [totals, byYear])
+  }, [repsByYear])
 
   if (loading && !loaded) {
     return (
@@ -979,6 +985,15 @@ function WorkoutsLog() {
             onToggleMonth={toggleMonth}
           />
         )}
+
+        {/* Under the grid, not over it: logging a set is what the page
+            is opened for, and this is what there is to see after. */}
+        <YearProgress
+          exercises={shown}
+          sets={setsFor(currentYear)}
+          repsByYear={repsByYear}
+          today={today}
+        />
 
         {/* A year already open stays on the page: folding the past
             away should not pull the thing being read out from under

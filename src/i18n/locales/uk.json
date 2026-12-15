@@ -358,7 +358,14 @@
     "export": "Експорт",
     "exportHint": "Завантажити всю історію як таблицю (.xlsx)",
     "fourColumns": "Лише 4 підходи",
-    "setsNotShown": "Ще {{count}} підходів поза таблицею — у сумі враховані"
+    "setsNotShown": "Ще {{count}} підходів поза таблицею — у сумі враховані",
+    "progressTitle": "Прогрес {{year}}",
+    "progressRank": "№{{rank}} з {{count}}",
+    "progressLeft": "Ще {{left}}, щоб обійти {{year}} · {{perDay}} на день",
+    "progressRecord": "Найкращий рік: на {{ahead}} більше, ніж у {{year}}",
+    "progressFirst": "Перший рік: кожен повтор — рекорд",
+    "progressByYear": "За роками",
+    "progressByMonth": "{{year}} за місяцями"
   },
   "fuelCalculator": {
     "placeholder": "Введіть значення...",

@@ -352,7 +352,14 @@
     "export": "Export",
     "exportHint": "Download the whole history as a spreadsheet (.xlsx)",
     "fourColumns": "Only 4 sets",
-    "setsNotShown": "{{count}} more sets off the grid — counted in this total"
+    "setsNotShown": "{{count}} more sets off the grid — counted in this total",
+    "progressTitle": "{{year}} progress",
+    "progressRank": "#{{rank}} of {{count}}",
+    "progressLeft": "{{left}} to pass {{year}} · {{perDay}} a day",
+    "progressRecord": "Best year yet: {{ahead}} ahead of {{year}}",
+    "progressFirst": "First year: every rep is a record",
+    "progressByYear": "By year",
+    "progressByMonth": "{{year}} by month"
   },
   "fuelCalculator": {
     "placeholder": "Enter a value...",
