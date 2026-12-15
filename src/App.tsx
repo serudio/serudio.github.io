@@ -11,6 +11,7 @@ import BooksPage from "./pages/books/BooksPage";
 import QuotesPage from "./pages/quotes/QuotesPage";
 import GoalsPage from "./pages/goals/GoalsPage";
 import FinancePage from "./pages/finance/FinancePage";
+import OwnScriptsOnly from "./pages/finance/OwnScriptsOnly";
 import WorkoutsPage from "./pages/workouts/WorkoutsPage";
 import TodoPage from "./pages/todo/TodoPage";
 import TravelPage from "./pages/travel/TravelPage";
@@ -139,7 +140,9 @@ export default function App() {
           path="/finance"
           element={
             <RequireAuth admin>
-              <FinancePage />
+              <OwnScriptsOnly>
+                <FinancePage />
+              </OwnScriptsOnly>
             </RequireAuth>
           }
         />

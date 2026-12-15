@@ -155,6 +155,11 @@ domain move.
   route and `is_admin()` in migration 0026. It is linked from the account
   menu alone. Keep it off the home page, `homeLinks.ts` and the sitemap,
   and never put an `<AdSlot>` on it.
+- Google's ad and analytics scripts are kept off this page, because a
+  script can read what the page shows: `src/lib/ownScripts.ts` strips them
+  from its HTML file, and `<OwnScriptsOnly>` reloads when it is reached
+  from another page. A third-party script added to `index.html` has to be
+  added there too.
 - Balances are written by the `finance-sync` Edge Function
   (`supabase/functions/`), every morning through pg_cron and on Refresh.
   No one can write them through the API.

@@ -5,6 +5,7 @@ import { SITE_URL, SITE_NAME } from '../src/config/site'
 import { converters } from '../src/data/converters'
 import { fallbackQuotes, type Quote } from '../src/data/quotes'
 import { RESTRICTED_SLUGS } from '../src/data/quoteCategories'
+import { FINANCE_PATH, ownScriptsOnly } from '../src/lib/ownScripts'
 
 /**
  * Gives every SPA route a real HTML file, so GitHub Pages answers it
@@ -80,6 +81,8 @@ interface RoutePage {
   jsonLd?: Record<string, unknown>
   /** Emits robots noindex — the page exists to be linked, not found. */
   noIndex?: boolean
+  /** Leaves out the ad and analytics scripts; see src/lib/ownScripts.ts. */
+  ownScriptsOnly?: boolean
 }
 
 /**
@@ -219,10 +222,11 @@ const pages: RoutePage[] = [
   {
     // Same as /goals: a real file so a typed or bookmarked URL answers
     // 200, and noindex because only the owner can open the page.
-    route: '/finance',
+    route: FINANCE_PATH,
     title: translate('finance.seoTitle'),
     description: translate('finance.seoDescription'),
     noIndex: true,
+    ownScriptsOnly: true,
   },
   {
     route: '/quotes',
@@ -271,6 +275,8 @@ for (const page of pages) {
   if (page.noIndex) {
     html = replaceAttribute(html, /(<meta name="robots" content=")[^"]*(")/, 'noindex, follow')
   }
+
+  if (page.ownScriptsOnly) html = ownScriptsOnly(html)
 
   if (page.jsonLd) {
     html = html.replace(

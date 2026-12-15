@@ -7,6 +7,7 @@ import {
   DEFAULT_DESCRIPTION,
   ADSENSE_CLIENT_ID,
 } from './src/config/site'
+import { FINANCE_PATH, ownScriptsOnly } from './src/lib/ownScripts'
 
 // Fills __PLACEHOLDER__ tokens in index.html from the constants in
 // src/config/site.ts, so the static SEO/OG/AdSense tags there and the
@@ -23,8 +24,11 @@ const htmlReplacements: Record<string, string> = {
 function htmlSiteConfigPlugin(): Plugin {
   return {
     name: 'html-site-config',
-    transformIndexHtml(html) {
-      return html.replace(/__(\w+)__/g, (match, key: string) => htmlReplacements[key] ?? match)
+    transformIndexHtml(html, { originalUrl }) {
+      const page = html.replace(/__(\w+)__/g, (match, key: string) => htmlReplacements[key] ?? match)
+      // The dev server answers every route with this one file; the build
+      // does the same for dist/finance.html in generate-route-pages.ts.
+      return originalUrl?.split('?')[0] === FINANCE_PATH ? ownScriptsOnly(page) : page
     },
   }
 }
