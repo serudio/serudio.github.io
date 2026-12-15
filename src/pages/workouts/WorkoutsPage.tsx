@@ -974,6 +974,7 @@ function WorkoutsLog() {
             hidePastMonths={view.span !== 'year'}
             columnCap={view.fourColumns ? 4 : undefined}
             bestYearReps={bestYearReps}
+            allTimeBest={allTimeBest}
             isMonthOpen={isMonthOpen}
             onToggleMonth={toggleMonth}
           />
@@ -1070,6 +1071,7 @@ function WorkoutsLog() {
                 hidePastMonths={view.span !== 'year'}
                 columnCap={view.fourColumns ? 4 : undefined}
                 bestYearReps={bestYearReps}
+                allTimeBest={allTimeBest}
                 isMonthOpen={isMonthOpen}
                 onToggleMonth={toggleMonth}
               />

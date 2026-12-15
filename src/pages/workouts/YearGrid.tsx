@@ -92,6 +92,7 @@ export default function YearGrid({
   hidePastMonths = false,
   columnCap,
   bestYearReps,
+  allTimeBest,
   isMonthOpen,
   onToggleMonth,
 }: {
@@ -115,6 +116,8 @@ export default function YearGrid({
   columnCap?: number;
   /** Per exercise, the most done in any one year, to mark a match. */
   bestYearReps: Record<string, number>;
+  /** Per exercise, the biggest single set of any year, likewise. */
+  allTimeBest: Record<string, number>;
   isMonthOpen(year: number, month: number): boolean;
   onToggleMonth(year: number, month: number): void;
 }) {
@@ -373,6 +376,7 @@ export default function YearGrid({
             {exercises.map((exercise) => {
               const reps = grid.totals[exercise.id] ?? 0;
               const bestYear = reps > 0 && reps === bestYearReps[exercise.id];
+              const bestEver = grid.best[exercise.id] === allTimeBest[exercise.id];
               return (
                 <Box
                   component="th"
@@ -408,8 +412,17 @@ export default function YearGrid({
                     {(grid.best[exercise.id] ?? 0) > 0 && (
                       <Box
                         component="span"
-                        title={t("workouts.bestSetHint")}
-                        sx={{ ml: 0.75, opacity: 0.75 }}
+                        title={t(
+                          bestEver
+                            ? "workouts.bestEverHint"
+                            : "workouts.bestSetHint",
+                        )}
+                        sx={{
+                          ml: 0.75,
+                          ...(bestEver
+                            ? { color: "primary.main", fontWeight: 700 }
+                            : { opacity: 0.75 }),
+                        }}
                       >
                         {t("workouts.bestSet", {
                           value: grid.best[exercise.id],
