@@ -579,6 +579,41 @@ function WorkoutsLog() {
     return best
   }, [totals, byYear])
 
+  /**
+   * Per exercise, the most of it done in any one year.
+   *
+   * The other half of what a year is worth marking for. A best set
+   * says how much was done at once; this says how much was done over
+   * a year, and the two are rarely the same year — one is a day you
+   * were strong, the other twelve months you kept turning up.
+   */
+  const bestYearReps = useMemo(() => {
+    const perYear = new Map<number, Record<string, number>>()
+    for (const year of totals) {
+      const line: Record<string, number> = {}
+      for (const item of year.exercises) line[item.exerciseId] = item.reps
+      perYear.set(year.year, line)
+    }
+    // A year whose sets are loaded is counted from those instead: the
+    // summaries are fetched once, and sets added today have to move
+    // the mark without a reload.
+    for (const [year, sets] of Object.entries(byYear)) {
+      const line: Record<string, number> = {}
+      for (const set of sets) {
+        line[set.exerciseId] = (line[set.exerciseId] ?? 0) + set.reps
+      }
+      perYear.set(Number(year), line)
+    }
+
+    const best: Record<string, number> = {}
+    for (const line of perYear.values()) {
+      for (const [exerciseId, reps] of Object.entries(line)) {
+        best[exerciseId] = Math.max(best[exerciseId] ?? 0, reps)
+      }
+    }
+    return best
+  }, [totals, byYear])
+
   if (loading && !loaded) {
     return (
       <Container maxWidth="xl" disableGutters>
@@ -970,6 +1005,7 @@ function WorkoutsLog() {
                   // Nothing done that year: a column of zeroes would
                   // push the exercises that were trained off the line.
                   if (!line) return null
+                  const bestYear = line.reps > 0 && line.reps === bestYearReps[exercise.id]
                   return (
                     <Typography
                       key={exercise.id}
@@ -980,7 +1016,18 @@ function WorkoutsLog() {
                       <Box component="span" sx={{ color: 'text.primary' }}>
                         {exercise.name}
                       </Box>{' '}
-                      {line.reps}{' '}
+                      {/* The year this exercise was done most in, in a
+                          colour of its own: it sits beside the best
+                          set and the two mean different things, so
+                          one mark in two places would read as one
+                          claim repeated. */}
+                      <Box
+                        component="span"
+                        sx={bestYear ? { color: 'secondary.main', fontWeight: 700 } : undefined}
+                        title={bestYear ? t('workouts.bestYearHint') : undefined}
+                      >
+                        {line.reps}
+                      </Box>{' '}
                       {/* The year that holds the all-time best for this
                           exercise is marked. More than one year can
                           match: a record equalled is still the record,
