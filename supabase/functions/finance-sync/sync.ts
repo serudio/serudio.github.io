@@ -1,0 +1,56 @@
+import { SyncError, type BybitBalance, type Part, type SyncErrorCode } from '../_shared/bybit.ts'
+
+export interface Store {
+  recordAttempt(at: string): Promise<void>
+  saveSuccess(row: {
+    day: string
+    takenAt: string
+    amount: string
+    parts: Part[]
+    keyExpiresAt: string | null
+  }): Promise<void>
+  /** Must leave every saved balance alone: the last good one stays on show. */
+  saveFailure(code: SyncErrorCode): Promise<void>
+}
+
+export type SyncResult = { status: 'ok' } | { status: 'error'; code: SyncErrorCode }
+
+// en-CA writes a date as YYYY-MM-DD, which is what a DATE column takes.
+const kyivDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Kyiv',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** The owner's day, which is already tomorrow for the last hours of a UTC one. */
+export function kyivDay(at: Date): string {
+  return kyivDate.format(at)
+}
+
+export async function runSync(
+  store: Store,
+  read: () => Promise<BybitBalance>,
+  now: () => Date = () => new Date(),
+): Promise<SyncResult> {
+  const at = now()
+  await store.recordAttempt(at.toISOString())
+
+  let balance: BybitBalance
+  try {
+    balance = await read()
+  } catch (error) {
+    const code = error instanceof SyncError ? error.code : 'provider_unavailable'
+    await store.saveFailure(code)
+    return { status: 'error', code }
+  }
+
+  await store.saveSuccess({
+    day: kyivDay(at),
+    takenAt: at.toISOString(),
+    amount: balance.total,
+    parts: balance.parts,
+    keyExpiresAt: balance.keyExpiresAt,
+  })
+  return { status: 'ok' }
+}
