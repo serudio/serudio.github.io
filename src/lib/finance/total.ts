@@ -40,7 +40,7 @@ export function rateOn(rates: Rate[], currency: string, day: string): number | n
 }
 
 /** What one unit was worth in dollars that day. Dollars need no rate. */
-function dollarsFor(rates: Rate[], currency: string, day: string): number | null {
+export function dollarsFor(rates: Rate[], currency: string, day: string): number | null {
   if (currency === DOLLAR) return 1
   const own = rateOn(rates, currency, day)
   const dollar = rateOn(rates, DOLLAR, day)

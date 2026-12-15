@@ -2,8 +2,9 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { readBybit, SyncError, type Balance, type Credentials } from '../_shared/bybit.ts'
 import { readPayouts } from '../_shared/bybitEarn.ts'
 import { readIbkr } from '../_shared/ibkr.ts'
-import { readMonobank } from '../_shared/monobank.ts'
+import { readMonobank, type SpendingSource } from '../_shared/monobank.ts'
 import { readRates } from '../_shared/nbu.ts'
+import { nextStep, readStatement, type Source } from '../_shared/statements.ts'
 import { isAllowed } from './caller.ts'
 import { isTooSoon, kyivDay, runSync, type Store, type SyncResult } from './sync.ts'
 
@@ -11,6 +12,10 @@ import { isTooSoon, kyivDay, runSync, type Store, type SyncResult } from './sync
  * Reads the Bybit, monobank and IBKR balances, what Earn has paid out and the
  * day's exchange rates, and saves them. Each on its own: one failing
  * does not keep the others from being saved.
+ *
+ * Asked for the job 'statements', it does one step of reading monobank
+ * payments instead; a schedule of its own asks while there is any left
+ * (migration 0032).
  *
  * Called by the daily schedule (migration 0026) and by the Refresh
  * button on /finance. The reply is a status and nothing more: the page
@@ -179,7 +184,86 @@ async function syncUnlessTooSoon(
 async function syncMonobank(database: SupabaseClient): Promise<SyncResult> {
   const token = Deno.env.get('MONOBANK_TOKEN')?.trim()
   if (!token) return { status: 'ok' }
-  return await syncUnlessTooSoon(database, 'monobank', () => readMonobank(token, kyivDay(new Date())))
+  let sources: SpendingSource[] | null = null
+  const result = await syncUnlessTooSoon(database, 'monobank', async () => {
+    const { sources: listed, ...balance } = await readMonobank(token, kyivDay(new Date()))
+    sources = listed
+    return balance
+  })
+  if (sources) await saveSources(database, sources)
+  return result
+}
+
+/** The cards and jars to read payments from. Not worth failing the balance for. */
+async function saveSources(database: SupabaseClient, sources: SpendingSource[]): Promise<void> {
+  try {
+    const saved = await database
+      .from('finance_statements')
+      .upsert(sources.map((source) => ({ ...source, open: true })))
+    if (saved.error) throw saved.error
+    const closed = await database
+      .from('finance_statements')
+      .update({ open: false })
+      .not('id', 'in', `(${sources.map(({ id }) => `"${id}"`).join(',')})`)
+    if (closed.error) throw closed.error
+  } catch {
+    console.error('finance-sync: the list of cards could not be saved')
+  }
+}
+
+/** One request to monobank for payments, if any is due. */
+async function syncStatements(database: SupabaseClient): Promise<SyncResult> {
+  const token = Deno.env.get('MONOBANK_TOKEN')?.trim()
+  if (!token) return { status: 'ok' }
+
+  const { data, error } = await database
+    .from('finance_statements')
+    .select('id, covered_from, covered_to, span_days, last_attempt_at, last_error')
+    .eq('open', true)
+  if (error) throw error
+  const now = new Date()
+  const step = nextStep(
+    data.map((row): Source => ({
+      id: row.id,
+      coveredFrom: row.covered_from,
+      coveredTo: row.covered_to,
+      spanDays: Number(row.span_days),
+      lastAttemptAt: row.last_attempt_at,
+      lastError: row.last_error,
+    })),
+    now,
+  )
+  if (!step) return { status: 'ok' }
+
+  async function update(values: Record<string, unknown>): Promise<void> {
+    const { error } = await database.from('finance_statements').update(values).eq('id', step!.id)
+    if (error) throw error
+  }
+  await update({ last_attempt_at: now.toISOString() })
+
+  try {
+    const payments = await readStatement(token, step.id, step.from, step.to)
+    if (payments === null) {
+      // Too many for one reply. Nothing is saved; next time asks for less.
+      const row = data.find(({ id }) => id === step.id)!
+      await update({ span_days: Number(row.span_days) / 2 })
+      return { status: 'ok' }
+    }
+    const { error } = await database.rpc('finance_save_statement', {
+      p_source: step.id,
+      p_from: step.from.toISOString(),
+      p_to: step.to.toISOString(),
+      p_covered_from: step.coveredFrom.toISOString(),
+      p_covered_to: step.coveredTo.toISOString(),
+      p_payments: payments,
+    })
+    if (error) throw error
+    return { status: 'ok' }
+  } catch (error) {
+    if (!(error instanceof SyncError)) throw error
+    await update({ last_error: error.code })
+    return { status: 'error', code: error.code }
+  }
 }
 
 async function syncIbkr(database: SupabaseClient): Promise<SyncResult> {
@@ -202,6 +286,11 @@ Deno.serve(async (request) => {
     }
 
     const database = client(projectKey('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEYS'))
+    const { job } = (await request.json().catch(() => null)) ?? {}
+    if (job === 'statements') {
+      return Response.json(await syncStatements(database), { headers: CORS })
+    }
+
     // Settled, so that one place's trouble never cuts another's short.
     const places = await Promise.allSettled([
       syncBybit(database),

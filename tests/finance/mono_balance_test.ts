@@ -24,7 +24,8 @@ const client = (accounts: unknown[], jars?: unknown[]) => ({ name: 'Somebody', a
 
 Deno.test('the credit limit is the bank\'s money, so it is taken off', async () => {
   const { read } = bank(client([account({ balance: 1_500_050, creditLimit: 1_000_000 })]))
-  assert.deepEqual(await read(), {
+  const { total, parts, keyExpiresAt } = await read()
+  assert.deepEqual({ total, parts, keyExpiresAt }, {
     total: '5000.50',
     parts: [{ kind: 'card', name: 'black', amount: '5000.50', currency: 'UAH' }],
     keyExpiresAt: null,
@@ -67,7 +68,8 @@ Deno.test('accounts of clients they keep books for are not theirs', async () => 
 })
 
 Deno.test('no card number, IBAN, name or account id is kept', async () => {
-  const kept = JSON.stringify(await bank(client([account({ balance: 100 })])).read())
+  const { total, parts } = await bank(client([account({ balance: 100 })])).read()
+  const kept = JSON.stringify({ total, parts })
   for (const secret of ['537541', 'UA73', 'Somebody', 'acc', 'secret-token']) assert.ok(!kept.includes(secret), secret)
 })
 
@@ -99,4 +101,20 @@ Deno.test('monobank is not asked twice within its minute', () => {
   assert.equal(isTooSoon('2026-12-15T10:00:30Z', now), true)
   assert.equal(isTooSoon('2026-12-15T09:59:50Z', now), false)
   assert.equal(isTooSoon(null, now), false)
+})
+
+Deno.test('the cards and jars to read spending from are listed, empty ones too', async () => {
+  const { sources } = await bank(client(
+    [account({ id: 'a' }), account({ id: 'f', type: 'fop' }), account({ id: 'p', currencyCode: 985 }), account({ id: 'u', currencyCode: 840 })],
+    [{ id: 'j', title: 'Vacation', currencyCode: 980, balance: 0 }],
+  )).read()
+  assert.deepEqual(sources, [
+    { id: 'a', kind: 'card', currency: 'UAH' },
+    { id: 'u', kind: 'card', currency: 'USD' },
+    { id: 'j', kind: 'jar', currency: 'UAH' },
+  ])
+})
+
+Deno.test('an id that could lead a request elsewhere is refused', async () => {
+  await assert.rejects(bank(client([account({ id: '../webhook' })])).read(), { code: 'bad_reply' })
 })

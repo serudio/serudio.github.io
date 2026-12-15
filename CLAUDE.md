@@ -184,6 +184,17 @@ domain move.
   total is made of that day's rows. IBKR takes the token in the address, so
   no address or caught error may be logged. Needs `IBKR_FLEX_TOKEN` and
   `IBKR_FLEX_QUERY_ID`; without both it is skipped quietly.
+- Spending (migration 0032) is the second view of the page, `?view=spending`.
+  monobank gives 31 days of one card a request, one request a minute, so a
+  schedule asks for a step every two minutes while any is due (`job:
+  statements`, planned by `nextStep()` in `_shared/statements.ts`). Payments
+  are saved raw, without names, IBANs or comments of the other side; a
+  transfer's description can still be a person's name. Categories are worked
+  out in `src/lib/finance/spending.ts`: the owner's choice for that
+  description (`finance_shops`), else a move between own cards, else the
+  shop's type. ФОП accounts and cards outside UAH, USD and EUR are not read.
+  The history starts on 1 January 2026, written in `statements.ts`,
+  `spending.ts` and the migration.
 - **Providers are read-only.** The function sends only GETs and refuses a
   Bybit key that can do more than read. Any provider added later must hold
   to the same rule.

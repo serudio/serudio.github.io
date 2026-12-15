@@ -728,6 +728,56 @@
         "monobank": "monobank, now",
         "nbu": "National Bank, that day"
       }
+    },
+    "view": "What to show",
+    "views": {
+      "balances": "Balances",
+      "spending": "Spending"
+    },
+    "spending": {
+      "title": "Spending",
+      "earlier": "Earlier month",
+      "later": "Later month",
+      "loadError": "Could not load your payments.",
+      "more": "{{amount}} more than in {{month}}",
+      "less": "{{amount}} less than in {{month}}",
+      "morePartial": "{{amount}} more than by this day in {{month}}",
+      "lessPartial": "{{amount}} less than by this day in {{month}}",
+      "same": "The same as in {{month}}",
+      "waiting": "Payments have not been read yet. They will appear here by themselves.",
+      "filling": "Earlier payments are still being added. Everything since {{day}} is here.",
+      "fillingStart": "Payments are still being added, so these figures are not complete yet.",
+      "late": "Payments after {{day}} are missing.",
+      "empty": "No spending this month.",
+      "ownTitle": "My own transfers",
+      "ownHint": "Not counted",
+      "choose": "Change the category of {{shop}}",
+      "chooseTitle": "What is “{{shop}}”?",
+      "chooseHint": "Applies to every payment with this name, past and future.",
+      "automatic": "Choose automatically",
+      "saveError": "Could not save. Try again.",
+      "count_one": "{{count}} payment",
+      "count_other": "{{count}} payments",
+      "refund": "refund",
+      "unnamed": "No description",
+      "categories": {
+        "groceries": "Groceries",
+        "eatingOut": "Eating out",
+        "transport": "Transport",
+        "home": "Home",
+        "bills": "Bills and phone",
+        "shopping": "Shopping",
+        "health": "Health and beauty",
+        "fun": "Fun",
+        "travel": "Travel",
+        "education": "Education",
+        "charity": "Donations",
+        "people": "Transfers to people",
+        "cash": "Cash withdrawn",
+        "other": "Other",
+        "own": "My own transfer",
+        "unsorted": "Not sorted"
+      }
     }
   }
 }
